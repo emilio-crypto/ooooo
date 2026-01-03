@@ -21,6 +21,14 @@ type LiveCaptionsProps = {
   onTranscriptSegment?: (segment: TranscriptSegment) => void;
 };
 
+// Global type declaration for Web Speech API
+declare global {
+  interface Window {
+    SpeechRecognition: any;
+    webkitSpeechRecognition: any;
+  }
+}
+
 export function LiveCaptions({ room, enabled, engine, language, audioSource, onTranscriptSegment }: LiveCaptionsProps) {
   const [caption, setCaption] = React.useState('');
   const [statusMessage, setStatusMessage] = React.useState('');
@@ -72,7 +80,7 @@ export function LiveCaptions({ room, enabled, engine, language, audioSource, onT
   }, [room, enabled]);
 
   // Stream Setup Helper
-  const setupStream = async (): Promise<MediaStream | null> => {
+  const setupStream = React.useCallback(async (): Promise<MediaStream | null> => {
     let stream: MediaStream | null = null;
     let ownsStream = false;
 
@@ -112,7 +120,7 @@ export function LiveCaptions({ room, enabled, engine, language, audioSource, onT
     streamRef.current = stream;
     setStatusMessage('');
     return stream;
-  };
+  }, [room]);
 
   // Deepgram Effect
   React.useEffect(() => {
@@ -188,7 +196,7 @@ export function LiveCaptions({ room, enabled, engine, language, audioSource, onT
       }
       streamRef.current = null;
     };
-  }, [enabled, engine, language, room, audioSource, audioSourceVersion]);
+  }, [enabled, engine, language, room, audioSource, audioSourceVersion, onTranscriptSegment, setupStream]);
 
   // Web Speech API Effect
   React.useEffect(() => {
@@ -247,7 +255,7 @@ export function LiveCaptions({ room, enabled, engine, language, audioSource, onT
       recognition.stop();
       recognitionRef.current = null;
     };
-  }, [enabled, engine, language]);
+  }, [enabled, engine, language, onTranscriptSegment]);
 
   // Cleanup timeout
   React.useEffect(() => {

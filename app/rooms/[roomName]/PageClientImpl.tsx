@@ -43,9 +43,10 @@ import {
   VideoCaptureOptions,
   Track,
 } from 'livekit-client';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { useSetupE2EE } from '@/lib/useSetupE2EE';
 import { useLowCPUOptimizer } from '@/lib/usePerfomanceOptimiser';
+import { toast } from 'react-hot-toast';
 
 const CONN_DETAILS_ENDPOINT =
   process.env.NEXT_PUBLIC_CONN_DETAILS_ENDPOINT ?? '/api/connection-details';
@@ -174,6 +175,7 @@ function VideoConferenceComponent(props: {
   const { worker, e2eePassphrase } = useSetupE2EE();
   const e2eeEnabled = !!(e2eePassphrase && worker);
 
+  const { roomName } = useParams<{ roomName: string }>();
   const [e2eeSetupComplete, setE2eeSetupComplete] = React.useState(false);
   const [activeSidebarPanel, setActiveSidebarPanel] = React.useState<SidebarPanel>('participants');
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
@@ -445,6 +447,8 @@ function CaptionsPanel({
   onCaptionEngineChange,
   captionAudioSource,
   onCaptionAudioSourceChange,
+  onSaveTranscription,
+  transcriptCount,
 }: {
   captionsEnabled: boolean;
   onCaptionsToggle: (enabled: boolean) => void;

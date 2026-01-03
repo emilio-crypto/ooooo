@@ -308,3 +308,18 @@ End log:
 - Timestamp: Sun Jan 4 05:25:00 PST 2026
 - Changed: LiveCaptions.tsx, PageClientImpl.tsx, api/transcription/save/route.ts.
 - Status: DONE
+
+Task ID: T-0019
+Title: Fix Transcription Save Bugs
+Status: DONE
+
+Start log:
+
+- Timestamp: Sun Jan 4 05:30:00 PST 2026
+- Plan: Fix missing toast/roomName, prop destructuring, and global types.
+
+End log:
+
+- Timestamp: Sun Jan 4 05:30:00 PST 2026
+- Changed: PageClientImpl.tsx, LiveCaptions.tsx.
+- Status: DONE
