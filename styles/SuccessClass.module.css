@@ -1,0 +1,96 @@
+.controlBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(12px);
+  border-radius: 16px;
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+}
+
+.controlButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.controlButton:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: scale(1.05);
+}
+
+.controlButton:active {
+  transform: scale(0.95);
+}
+
+.controlButton svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Active (enabled) state */
+.controlButtonActive {
+  background: #22c55e;
+}
+
+.controlButtonActive:hover {
+  background: #16a34a;
+}
+
+/* Muted/disabled state */
+.controlButtonMuted {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.controlButtonMuted svg {
+  opacity: 0.7;
+}
+
+/* Leave button */
+.leaveButton {
+  background: #ef4444;
+}
+
+.leaveButton:hover {
+  background: #dc2626;
+}
+
+/* Invite button */
+.inviteButton {
+  background: #22c55e;
+}
+
+.inviteButton:hover {
+  background: #16a34a;
+}
+
+/* Chat active state */
+.chatActive {
+  background: #3b82f6;
+}
+
+.chatActive:hover {
+  background: #2563eb;
+}
+
+/* Divider between control groups */
+.divider {
+  width: 1px;
+  height: 32px;
+  background: rgba(255, 255, 255, 0.2);
+  margin: 0 0.25rem;
+}
