@@ -109,6 +109,7 @@ function VideoConferenceComponent(props: {
 
   const [e2eeSetupComplete, setE2eeSetupComplete] = React.useState(false);
   const [sidebarTab, setSidebarTab] = React.useState<'trainor' | 'chat'>('trainor');
+  const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
 
   const roomOptions = React.useMemo((): RoomOptions => {
     let videoCodec: VideoCodec | undefined = props.options.codec ? props.options.codec : 'vp9';
@@ -237,28 +238,47 @@ function VideoConferenceComponent(props: {
         </div>
         
         {/* Right Sidebar */}
-        <div className={roomStyles.chatPanel}>
-          <div className={roomStyles.sidebarTabs}>
-            <button 
-              className={`${roomStyles.sidebarTab} ${sidebarTab === 'trainor' ? roomStyles.sidebarTabActive : ''}`}
-              onClick={() => setSidebarTab('trainor')}
-            >
-              Trainor
-            </button>
-            <button 
-              className={`${roomStyles.sidebarTab} ${sidebarTab === 'chat' ? roomStyles.sidebarTabActive : ''}`}
-              onClick={() => setSidebarTab('chat')}
-            >
-              Chat
-            </button>
-          </div>
-          <div className={roomStyles.sidebarContent}>
-            {sidebarTab === 'trainor' ? (
-              <ParticipantsPanel />
-            ) : (
-              <ChatPanel />
-            )}
-          </div>
+        <div className={`${roomStyles.chatPanel} ${sidebarCollapsed ? roomStyles.chatPanelCollapsed : ''}`}>
+          {/* Collapse toggle button */}
+          <button 
+            className={roomStyles.sidebarToggle}
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="16" height="16">
+              {sidebarCollapsed ? (
+                <polyline points="15 18 9 12 15 6" />
+              ) : (
+                <polyline points="9 18 15 12 9 6" />
+              )}
+            </svg>
+          </button>
+          
+          {!sidebarCollapsed && (
+            <>
+              <div className={roomStyles.sidebarTabs}>
+                <button 
+                  className={`${roomStyles.sidebarTab} ${sidebarTab === 'trainor' ? roomStyles.sidebarTabActive : ''}`}
+                  onClick={() => setSidebarTab('trainor')}
+                >
+                  Trainor
+                </button>
+                <button 
+                  className={`${roomStyles.sidebarTab} ${sidebarTab === 'chat' ? roomStyles.sidebarTabActive : ''}`}
+                  onClick={() => setSidebarTab('chat')}
+                >
+                  Chat
+                </button>
+              </div>
+              <div className={roomStyles.sidebarContent}>
+                {sidebarTab === 'trainor' ? (
+                  <ParticipantsPanel />
+                ) : (
+                  <ChatPanel />
+                )}
+              </div>
+            </>
+          )}
         </div>
         
         {/* Custom control bar */}
@@ -283,8 +303,38 @@ function VideoGrid() {
     { onlySubscribed: false },
   );
 
+  // Filter to only show local participant camera and any screen shares
+  // Remote participants are shown in the Trainor sidebar only
+  const filteredTracks = tracks.filter((track) => {
+    // Always show screen shares
+    if (track.source === Track.Source.ScreenShare) {
+      return true;
+    }
+    // Only show local participant's camera in the grid
+    if (track.participant?.isLocal) {
+      return true;
+    }
+    return false;
+  });
+
+  // If no tracks to show, display a placeholder
+  if (filteredTracks.length === 0) {
+    return (
+      <div style={{ 
+        height: '100%', 
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'center',
+        color: 'rgba(255, 255, 255, 0.5)',
+        fontSize: '0.875rem'
+      }}>
+        Your camera will appear here
+      </div>
+    );
+  }
+
   return (
-    <GridLayout tracks={tracks} style={{ height: '100%' }}>
+    <GridLayout tracks={filteredTracks} style={{ height: '100%' }}>
       <ParticipantTile />
     </GridLayout>
   );

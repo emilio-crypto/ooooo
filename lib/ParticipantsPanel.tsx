@@ -43,7 +43,7 @@ export function ParticipantsPanel() {
   return (
     <div className={styles.sidebarPanel}>
       <div className={styles.sidebarHeader}>
-        <h3>Participants ({participants.length})</h3>
+        <h3>Trainor ({participants.length})</h3>
       </div>
       <div className={styles.participantsList}>
         {participants.map((participant) => {
