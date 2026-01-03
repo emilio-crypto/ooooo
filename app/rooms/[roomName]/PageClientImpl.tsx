@@ -421,7 +421,10 @@ function VideoConferenceComponent(props: {
     async (segment: TranscriptSegment) => {
       setTranscriptSegments((prev) => [...prev, segment]);
       
-      // Save to Supabase if enabled
+      const speakerId = room.localParticipant?.identity ?? 'local';
+      const speakerName = room.localParticipant?.name ?? 'Unknown Speaker';
+
+      // 1. Save to Supabase if enabled
       if (continuousSaveEnabled) {
         try {
           await fetch('/api/transcription/save-live', {
@@ -431,7 +434,7 @@ function VideoConferenceComponent(props: {
               meetingId: roomName,
               sourceText: segment.text,
               sourceLang: segment.language ?? captionLanguage,
-              speakerId: room.localParticipant?.identity ?? 'local',
+              speakerId,
             }),
           });
         } catch (error) {
@@ -439,42 +442,82 @@ function VideoConferenceComponent(props: {
         }
       }
 
-      // Handle translation and TTS if listening
-      if (isListening && segment.text.trim()) {
-        try {
-          // 1. Translate via Ollama
-          const transRes = await fetch('/api/translate', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              text: segment.text,
-              targetLanguage: targetLanguage,
-            }),
-          });
-          
-          if (!transRes.ok) return;
-          const { translatedText } = await transRes.json();
-
-          // 2. TTS via Cartesia
-          const ttsRes = await fetch('/api/tts', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text: translatedText }),
-          });
-
-          if (!ttsRes.ok) return;
-          const audioBlob = await ttsRes.blob();
-          const audioUrl = URL.createObjectURL(audioBlob);
-
-          // 3. Add to audio queue
-          setTranslationQueue((prev) => [...prev, audioUrl]);
-        } catch (error) {
-          console.warn('Translation/TTS flow failed', error);
-        }
+      // 2. Publish to transcription stream for others to translate/hear
+      try {
+        await fetch('/api/transcription/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            meetingId: roomName,
+            speakerId,
+            speakerName,
+            text: segment.text,
+            isFinal: segment.isFinal,
+            language: segment.language ?? captionLanguage,
+          }),
+        });
+      } catch (error) {
+        console.warn('Failed to publish segment to stream', error);
       }
     },
-    [continuousSaveEnabled, roomName, captionLanguage, room, isListening, targetLanguage],
+    [continuousSaveEnabled, roomName, captionLanguage, room],
   );
+
+  // SSE listener for remote transcriptions (to avoid local echo)
+  React.useEffect(() => {
+    if (!isListening || !roomName) return;
+
+    const eventSource = new EventSource(`/api/transcription/stream?meetingId=${roomName}`);
+
+    eventSource.onmessage = async (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.type !== 'transcript' || !data.text || !data.isFinal) return;
+
+        // Skip if it's the local participant's own speech (no echo)
+        if (data.speakerId === room.localParticipant?.identity) return;
+
+        // Trigger translation and TTS for remote segments
+        // 1. Translate via Ollama
+        const transRes = await fetch('/api/translate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: data.text,
+            targetLanguage: targetLanguage,
+          }),
+        });
+        
+        if (!transRes.ok) return;
+        const { translatedText } = await transRes.json();
+
+        // 2. TTS via Cartesia
+        const ttsRes = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: translatedText }),
+        });
+
+        if (!ttsRes.ok) return;
+        const audioBlob = await ttsRes.blob();
+        const audioUrl = URL.createObjectURL(audioBlob);
+
+        // 3. Add to audio queue for playback
+        setTranslationQueue((prev) => [...prev, audioUrl]);
+      } catch (error) {
+        console.warn('Failed to process message from stream', error);
+      }
+    };
+
+    eventSource.onerror = (error) => {
+      console.error('SSE connection error', error);
+      eventSource.close();
+    };
+
+    return () => {
+      eventSource.close();
+    };
+  }, [isListening, roomName, targetLanguage, room]);
 
   // Audio queue runner
   React.useEffect(() => {
@@ -1098,25 +1141,6 @@ function TranslatorPanel({
       <div className={roomStyles.sidebarBody}>
         <div className={roomStyles.sidebarCard}>
           <div className={roomStyles.sidebarCardText}>
-            <span className={roomStyles.sidebarCardLabel}>Listen to Translation</span>
-            <span className={roomStyles.sidebarCardHint}>
-              Hear real-time translations via AI voice.
-            </span>
-          </div>
-          <button
-            className={`${roomStyles.sidebarCardButton} ${isListening ? roomStyles.sidebarCardButtonActive : ''} ${isBroadcasting ? roomStyles.sidebarCardButtonHighlight : ''}`}
-            onClick={() => onListenToggle(!isListening)}
-            title={isListening ? 'Stop listening' : 'Start listening'}
-          >
-            {isListening ? 'Stop Listening' : 'Start Listening'}
-            {isBroadcasting && !isListening && (
-              <span className={roomStyles.broadcastPulse} />
-            )}
-          </button>
-        </div>
-
-        <div className={roomStyles.sidebarCard}>
-          <div className={roomStyles.sidebarCardText}>
             <span className={roomStyles.sidebarCardLabel}>Target language</span>
             <span className={roomStyles.sidebarCardHint}>Choose your translation language.</span>
           </div>
@@ -1137,6 +1161,25 @@ function TranslatorPanel({
             <option value="ja">Japanese</option>
             <option value="ko">Korean</option>
           </select>
+        </div>
+
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Listen to Translation</span>
+            <span className={roomStyles.sidebarCardHint}>
+              Hear real-time translations via AI voice.
+            </span>
+          </div>
+          <button
+            className={`${roomStyles.sidebarCardButton} ${isListening ? roomStyles.sidebarCardButtonActive : ''} ${isBroadcasting ? roomStyles.sidebarCardButtonHighlight : ''}`}
+            onClick={() => onListenToggle(!isListening)}
+            title={isListening ? 'Stop listening' : 'Start listening'}
+          >
+            {isListening ? 'Stop Listening' : 'Start Listening'}
+            {isBroadcasting && !isListening && (
+              <span className={roomStyles.broadcastPulse} />
+            )}
+          </button>
         </div>
 
         <hr className={roomStyles.separator} />
