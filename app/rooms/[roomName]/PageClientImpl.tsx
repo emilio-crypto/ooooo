@@ -201,6 +201,7 @@ function VideoConferenceComponent(props: {
   const [translationQueue, setTranslationQueue] = React.useState<string[]>([]);
   const [isAudioPlaying, setIsAudioPlaying] = React.useState(false);
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
+  const lastSeenTextMap = React.useRef<Map<string, string>>(new Map());
   const layoutContext = useCreateLayoutContext();
 
   const playJoinSound = React.useCallback(() => {
@@ -463,9 +464,12 @@ function VideoConferenceComponent(props: {
     [continuousSaveEnabled, roomName, captionLanguage, room],
   );
 
-  // SSE listener for remote transcriptions (to avoid local echo)
+  // SSE listener for remote transcriptions (to avoid local echo and handle cumulative text)
   React.useEffect(() => {
-    if (!isListening || !roomName) return;
+    if (!isListening || !roomName) {
+      lastSeenTextMap.current.clear();
+      return;
+    }
 
     const eventSource = new EventSource(`/api/transcription/stream?meetingId=${roomName}`);
 
@@ -477,13 +481,29 @@ function VideoConferenceComponent(props: {
         // Skip if it's the local participant's own speech (no echo)
         if (data.speakerId === room.localParticipant?.identity) return;
 
-        // Trigger translation and TTS for remote segments
+        // Delta Extraction Logic
+        const speakerId = data.speakerId || 'unknown';
+        const fullText = data.text.trim();
+        const lastSeen = lastSeenTextMap.current.get(speakerId) || '';
+
+        // If the current text starts with the last seen text, extract the delta
+        let delta = fullText;
+        if (fullText.startsWith(lastSeen)) {
+          delta = fullText.substring(lastSeen.length).trim();
+        }
+
+        // If no meaningful new text, skip
+        if (!delta || delta.length < 2) return;
+
+        // Update last seen for this speaker
+        lastSeenTextMap.current.set(speakerId, fullText);
+
         // 1. Translate via Ollama
         const transRes = await fetch('/api/translate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            text: data.text,
+            text: delta,
             targetLanguage: targetLanguage,
           }),
         });
