@@ -92,6 +92,15 @@ const PinOffIcon = () => (
   </svg>
 );
 
+const HandRaisedIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="12" height="12">
+    <path d="M6 11V6a1.5 1.5 0 0 1 3 0v5" />
+    <path d="M9 11V4a1.5 1.5 0 0 1 3 0v7" />
+    <path d="M12 11V5a1.5 1.5 0 0 1 3 0v6" />
+    <path d="M15 11V7a1.5 1.5 0 0 1 3 0v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4v-2a2 2 0 0 1 2-2h2" />
+  </svg>
+);
+
 export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
   const participants = useParticipants();
   const { localParticipant } = useLocalParticipant();
@@ -210,6 +219,7 @@ export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
           const isMicEnabled = participant.isMicrophoneEnabled;
           const isCameraEnabled = participant.isCameraEnabled;
           const isAudioMuted = mutedParticipants.has(participant.identity);
+          const isHandRaised = participant.attributes?.handRaised === 'true';
           const fullName = (participant.name || participant.identity || 'Guest').trim() || 'Guest';
           const shortName = fullName.slice(0, 7);
           const cameraTrack = trackReferences.find(
@@ -256,10 +266,17 @@ export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
                 {(participant.name || participant.identity).charAt(0).toUpperCase()}
               </div>
               <div className={styles.participantInfo}>
-                <span className={styles.participantName} title={fullName}>
-                  {shortName}
-                  {isLocal && <span className={styles.youBadge}> (You)</span>}
-                </span>
+                <div className={styles.participantNameRow}>
+                  <span className={styles.participantName} title={fullName}>
+                    {shortName}
+                    {isLocal && <span className={styles.youBadge}> (You)</span>}
+                  </span>
+                  {isHandRaised && (
+                    <span className={styles.handRaisedBadge} title="Hand raised">
+                      <HandRaisedIcon />
+                    </span>
+                  )}
+                </div>
               </div>
               <div className={styles.participantControls}>
                 {pinTarget && (

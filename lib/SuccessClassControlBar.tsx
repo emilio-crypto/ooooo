@@ -51,6 +51,24 @@ const ScreenShareIcon = () => (
   </svg>
 );
 
+const RaiseHandIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M6 11V6a1.5 1.5 0 0 1 3 0v5" />
+    <path d="M9 11V4a1.5 1.5 0 0 1 3 0v7" />
+    <path d="M12 11V5a1.5 1.5 0 0 1 3 0v6" />
+    <path d="M15 11V7a1.5 1.5 0 0 1 3 0v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4v-2a2 2 0 0 1 2-2h2" />
+  </svg>
+);
+
+const ToolsIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="3" width="7" height="7" rx="1" />
+    <rect x="14" y="3" width="7" height="7" rx="1" />
+    <rect x="3" y="14" width="7" height="7" rx="1" />
+    <rect x="14" y="14" width="7" height="7" rx="1" />
+  </svg>
+);
+
 const BroadcastIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <circle cx="12" cy="12" r="1.5" />
@@ -155,6 +173,7 @@ interface SuccessClassControlBarProps {
   onTranslatorToggle?: () => void;
   onSettingsToggle?: () => void;
   onBroadcastToggle?: () => void;
+  onToolsToggle?: () => void;
   isChatOpen?: boolean;
   isParticipantsOpen?: boolean;
   isAgentOpen?: boolean;
@@ -162,6 +181,7 @@ interface SuccessClassControlBarProps {
   isTranslatorOpen?: boolean;
   isSettingsOpen?: boolean;
   isBroadcasting?: boolean;
+  isToolsOpen?: boolean;
 }
 
 export function SuccessClassControlBar({
@@ -172,6 +192,7 @@ export function SuccessClassControlBar({
   onTranslatorToggle,
   onSettingsToggle,
   onBroadcastToggle,
+  onToolsToggle,
   isChatOpen,
   isParticipantsOpen,
   isAgentOpen,
@@ -179,6 +200,7 @@ export function SuccessClassControlBar({
   isTranslatorOpen,
   isSettingsOpen,
   isBroadcasting,
+  isToolsOpen,
 }: SuccessClassControlBarProps) {
   const room = useRoomContext();
   const { localParticipant } = useLocalParticipant();
@@ -189,6 +211,7 @@ export function SuccessClassControlBar({
   const [isScreenShareMenuOpen, setIsScreenShareMenuOpen] = React.useState(false);
   const [shareAudioEnabled, setShareAudioEnabled] = React.useState(false);
   const [isAppMuted, setIsAppMuted] = React.useState(false);
+  const [isHandRaised, setIsHandRaised] = React.useState(false);
   const screenShareMenuRef = React.useRef<HTMLDivElement | null>(null);
 
   // Sync state with actual track status
@@ -209,6 +232,20 @@ export function SuccessClassControlBar({
       setIsScreenShareMenuOpen(false);
     }
   }, [isScreenSharing]);
+
+  React.useEffect(() => {
+    if (!localParticipant) {
+      return;
+    }
+    const syncRaisedHand = () => {
+      setIsHandRaised(localParticipant.attributes?.handRaised === 'true');
+    };
+    syncRaisedHand();
+    localParticipant.on('attributesChanged', syncRaisedHand);
+    return () => {
+      localParticipant.off('attributesChanged', syncRaisedHand);
+    };
+  }, [localParticipant]);
 
   const applyAppMute = React.useCallback(
     (elements: HTMLMediaElement[]) => {
@@ -348,13 +385,32 @@ export function SuccessClassControlBar({
     room.disconnect();
   };
 
+  const toggleRaiseHand = async () => {
+    if (!localParticipant) {
+      return;
+    }
+    const nextValue = !isHandRaised;
+    setIsHandRaised(nextValue);
+    const nextAttributes = {
+      ...(localParticipant.attributes ?? {}),
+      handRaised: nextValue ? 'true' : 'false',
+    };
+    try {
+      await localParticipant.setAttributes(nextAttributes);
+    } catch (error) {
+      console.error('Failed to update raised hand:', error);
+      setIsHandRaised(!nextValue);
+    }
+  };
+
   const isSidebarOpen = Boolean(
     isChatOpen || 
     isParticipantsOpen || 
     isAgentOpen || 
     isCaptionsOpen || 
     isTranslatorOpen || 
-    isSettingsOpen
+    isSettingsOpen ||
+    isToolsOpen
   );
 
   return (
@@ -463,6 +519,16 @@ export function SuccessClassControlBar({
         </button>
       )}
 
+      {/* Raise Hand */}
+      <button
+        className={`${styles.controlButton} ${isHandRaised ? styles.raiseHandActive : ''}`}
+        onClick={toggleRaiseHand}
+        title={isHandRaised ? 'Lower hand' : 'Raise hand'}
+        aria-pressed={isHandRaised}
+      >
+        <RaiseHandIcon />
+      </button>
+
       {/* Chat */}
       {onChatToggle && (
         <button
@@ -504,6 +570,17 @@ export function SuccessClassControlBar({
           title="Translator"
         >
           <TranslatorIcon />
+        </button>
+      )}
+
+      {/* Tools */}
+      {onToolsToggle && (
+        <button
+          className={`${styles.controlButton} ${isToolsOpen ? styles.controlButtonActive : ''}`}
+          onClick={onToolsToggle}
+          title="Tools"
+        >
+          <ToolsIcon />
         </button>
       )}
 

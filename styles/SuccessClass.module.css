@@ -5,6 +5,7 @@
   gap: 0.5rem;
   row-gap: 0.5rem;
   flex-wrap: wrap;
+  width: max-content;
   max-width: calc(100% - 2rem);
   padding: 0.75rem 1rem;
   background: rgba(16, 16, 18, 0.92);
@@ -274,6 +275,16 @@
   background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
 }
 
+/* Raise hand active state - warm amber */
+.raiseHandActive {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+}
+
+.raiseHandActive:hover {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+}
+
 /* Divider between control groups */
 .divider {
   width: 1px;
@@ -537,6 +548,13 @@
   min-width: 0;
 }
 
+.participantNameRow {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
 .participantName {
   font-size: 0.75rem;
   font-weight: 500;
@@ -544,6 +562,19 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.handRaisedBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #f59e0b;
+  flex-shrink: 0;
 }
 
 .youBadge {
@@ -808,6 +839,58 @@
 .sidebarCardButton:hover {
   background: rgba(255, 255, 255, 0.14);
   border-color: rgba(255, 255, 255, 0.2);
+}
+
+.toolsList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: -0.25rem;
+}
+
+.toolItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--sc-border);
+  background: var(--sc-card);
+}
+
+.toolInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.toolName {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.toolMeta {
+  font-size: 0.7rem;
+  color: var(--sc-muted, rgba(255, 255, 255, 0.55));
+}
+
+.toolBadge {
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgba(59, 130, 246, 0.4);
+  background: rgba(59, 130, 246, 0.18);
+  color: #93c5fd;
+}
+
+.integrationNote {
+  font-size: 0.65rem;
+  color: var(--sc-muted, rgba(255, 255, 255, 0.5));
+  margin-top: 0.35rem;
 }
 
 .sidebarSwitch {

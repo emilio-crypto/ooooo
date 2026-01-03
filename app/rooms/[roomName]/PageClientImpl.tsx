@@ -64,7 +64,7 @@ const ChevronLeftIcon = () => (
   </svg>
 );
 
-type SidebarPanel = 'participants' | 'agent' | 'chat' | 'captions' | 'settings' | 'translator';
+type SidebarPanel = 'participants' | 'agent' | 'chat' | 'captions' | 'settings' | 'translator' | 'tools';
 
 export function PageClientImpl(props: {
   roomName: string;
@@ -382,6 +382,8 @@ function VideoConferenceComponent(props: {
         return <SettingsPanel />;
       case 'translator':
         return <TranslatorPanel />;
+      case 'tools':
+        return <ToolsPanel />;
       default:
         return null;
     }
@@ -434,6 +436,7 @@ function VideoConferenceComponent(props: {
             onCaptionsToggle={() => handleSidebarPanelToggle('captions')}
             onTranslatorToggle={() => handleSidebarPanelToggle('translator')}
             onSettingsToggle={() => handleSidebarPanelToggle('settings')}
+            onToolsToggle={() => handleSidebarPanelToggle('tools')}
             onBroadcastToggle={() => setIsBroadcasting((prev) => !prev)}
             isParticipantsOpen={!sidebarCollapsed && activeSidebarPanel === 'participants'}
             isAgentOpen={!sidebarCollapsed && activeSidebarPanel === 'agent'}
@@ -441,6 +444,7 @@ function VideoConferenceComponent(props: {
             isCaptionsOpen={!sidebarCollapsed && activeSidebarPanel === 'captions'}
             isTranslatorOpen={!sidebarCollapsed && activeSidebarPanel === 'translator'}
             isSettingsOpen={!sidebarCollapsed && activeSidebarPanel === 'settings'}
+            isToolsOpen={!sidebarCollapsed && activeSidebarPanel === 'tools'}
             isBroadcasting={isBroadcasting}
           />
           
@@ -678,6 +682,99 @@ function SettingsPanel() {
           >
             Open docs
           </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ToolsPanel() {
+  const [googleAuthUrl, setGoogleAuthUrl] = React.useState('');
+  const googleClientId =
+    process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ??
+    '316842561818-m7fngji18vj21amr29j2va33fmn96b95.apps.googleusercontent.com';
+
+  React.useEffect(() => {
+    if (!googleClientId || typeof window === 'undefined') {
+      return;
+    }
+    const authUrl = new URL('https://accounts.google.com/o/oauth2/auth');
+    authUrl.searchParams.set('client_id', googleClientId);
+    authUrl.searchParams.set('redirect_uri', `${window.location.origin}/integrations/google`);
+    authUrl.searchParams.set('response_type', 'code');
+    authUrl.searchParams.set('access_type', 'offline');
+    authUrl.searchParams.set('prompt', 'consent');
+    authUrl.searchParams.set(
+      'scope',
+      [
+        'openid',
+        'email',
+        'profile',
+        'https://www.googleapis.com/auth/calendar.events',
+        'https://www.googleapis.com/auth/drive.file',
+      ].join(' '),
+    );
+    setGoogleAuthUrl(authUrl.toString());
+  }, [googleClientId]);
+
+  return (
+    <div className={roomStyles.sidebarPanel}>
+      <div className={roomStyles.sidebarHeader}>
+        <div className={roomStyles.sidebarHeaderText}>
+          <h3>Tools</h3>
+          <span className={roomStyles.sidebarHeaderMeta}>Functions and integrations</span>
+        </div>
+      </div>
+      <div className={roomStyles.sidebarBody}>
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Function tools</span>
+            <span className={roomStyles.sidebarCardHint}>Built-in actions for this room.</span>
+          </div>
+        </div>
+        <div className={roomStyles.toolsList}>
+          <div className={roomStyles.toolItem}>
+            <div className={roomStyles.toolInfo}>
+              <span className={roomStyles.toolName}>Raise hand</span>
+              <span className={roomStyles.toolMeta}>Signal the host without interrupting.</span>
+            </div>
+            <span className={roomStyles.toolBadge}>Live</span>
+          </div>
+          <div className={roomStyles.toolItem}>
+            <div className={roomStyles.toolInfo}>
+              <span className={roomStyles.toolName}>Broadcast captions</span>
+              <span className={roomStyles.toolMeta}>Control who streams transcription.</span>
+            </div>
+            <span className={roomStyles.toolBadge}>Live</span>
+          </div>
+          <div className={roomStyles.toolItem}>
+            <div className={roomStyles.toolInfo}>
+              <span className={roomStyles.toolName}>Pin to stage</span>
+              <span className={roomStyles.toolMeta}>Focus on a speaker or screen.</span>
+            </div>
+            <span className={roomStyles.toolBadge}>Live</span>
+          </div>
+        </div>
+
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Google Services</span>
+            <span className={roomStyles.sidebarCardHint}>
+              Calendar, Drive, and Meet integrations via OAuth.
+            </span>
+            <span className={roomStyles.integrationNote}>
+              Server-side token exchange required (store `GOOGLE_CLIENT_SECRET` in env).
+            </span>
+          </div>
+          {googleAuthUrl ? (
+            <a className={roomStyles.sidebarCardButton} href={googleAuthUrl} target="_blank" rel="noreferrer">
+              Connect
+            </a>
+          ) : (
+            <button className={roomStyles.sidebarCardButton} type="button" disabled>
+              Missing client ID
+            </button>
+          )}
         </div>
       </div>
     </div>
