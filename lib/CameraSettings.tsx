@@ -87,7 +87,7 @@ export function CameraSettings() {
             className={`lk-button ${roomStyles.effectButton} ${
               backgroundType === 'none' ? roomStyles.effectButtonActive : ''
             }`}
-            aria-pressed={backgroundType === 'none'}
+            aria-pressed={backgroundType === 'none' ? 'true' : 'false'}
           >
             None
           </button>
@@ -97,7 +97,7 @@ export function CameraSettings() {
             className={`lk-button ${roomStyles.blurButton} ${
               backgroundType === 'blur' ? roomStyles.effectButtonActive : ''
             }`}
-            aria-pressed={backgroundType === 'blur'}
+            aria-pressed={backgroundType === 'blur' ? 'true' : 'false'}
           >
             <div className={roomStyles.blurOverlay} />
             <span className={roomStyles.effectLabel}>Blur</span>
@@ -114,6 +114,8 @@ export function CameraSettings() {
               }`}
               aria-pressed={
                 backgroundType === 'image' && virtualBackgroundImagePath === image.path.src
+                  ? 'true'
+                  : 'false'
               }
               style={{
                 backgroundImage: `url(${image.path.src})`,
