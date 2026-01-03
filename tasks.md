@@ -248,3 +248,18 @@ End log:
 - Timestamp: Sun Jan 4 04:55:00 PST 2026
 - Changed: Updated PageClientImpl.tsx (VideoGrid placeholder false, added select titles).
 - Status: DONE
+
+Task ID: T-0015
+Title: Shift Control Bar when Sidebar Open
+Status: DONE
+
+Start log:
+
+- Timestamp: Sun Jan 4 05:03:00 PST 2026
+- Plan: Add CSS class to shift control bar left by half sidebar width. Apply class conditionally.
+
+End log:
+
+- Timestamp: Sun Jan 4 05:03:00 PST 2026
+- Changed: Updated SuccessClassControlBar.tsx and SuccessClass.module.css.
+- Status: DONE

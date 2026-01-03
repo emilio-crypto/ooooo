@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useLocalParticipant, useRoomContext } from '@livekit/components-react';
-import { Track } from 'livekit-client';
+import { Track, type ScreenShareCaptureOptions } from 'livekit-client';
 import toast from 'react-hot-toast';
 import styles from '../styles/SuccessClass.module.css';
 
@@ -229,7 +229,7 @@ export function SuccessClassControlBar({
       return;
     }
     try {
-      const options = {
+      const options: ScreenShareCaptureOptions = {
         audio: shareAudioEnabled,
         video: { displaySurface },
         ...(displaySurface === 'browser' ? { preferCurrentTab: true } : {}),
@@ -264,8 +264,17 @@ export function SuccessClassControlBar({
     room.disconnect();
   };
 
+  const isSidebarOpen = Boolean(
+    isChatOpen || 
+    isParticipantsOpen || 
+    isAgentOpen || 
+    isCaptionsOpen || 
+    isTranslatorOpen || 
+    isSettingsOpen
+  );
+
   return (
-    <div className={styles.controlBar}>
+    <div className={`${styles.controlBar} ${isSidebarOpen ? styles.controlBarShifted : ''}`}>
       {/* Microphone */}
       <button
         className={`${styles.controlButton} ${isMicEnabled ? styles.controlButtonActive : styles.controlButtonMuted}`}

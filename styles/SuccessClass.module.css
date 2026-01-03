@@ -18,6 +18,13 @@
   transform: translateX(-50%);
   z-index: 100;
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+  transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (min-width: 769px) {
+  .controlBarShifted {
+    left: calc(50% - var(--sidebar-width, 360px) / 2);
+  }
 }
 
 /* Room layout + sidebar sizing */
@@ -742,6 +749,27 @@
 .sidebarSelect:focus {
   outline: none;
   border-color: #22c55e;
+}
+
+.sidebarCardButton {
+  border: 1px solid var(--sc-border);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  border-radius: 10px;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.sidebarCardButton:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
 .sidebarSwitch {

@@ -553,6 +553,22 @@ function SettingsPanel() {
             <option value="data-saver">Data saver</option>
           </select>
         </div>
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Developer documentation</span>
+            <span className={roomStyles.sidebarCardHint}>
+              API endpoints, auth, and integration examples.
+            </span>
+          </div>
+          <a
+            className={roomStyles.sidebarCardButton}
+            href="/docs"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open docs
+          </a>
+        </div>
       </div>
     </div>
   );
