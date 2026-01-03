@@ -755,9 +755,9 @@ function CaptionsPanel({
 
         <div className={roomStyles.sidebarCard}>
           <div className={roomStyles.sidebarCardText}>
-            <span className={roomStyles.sidebarCardLabel}>Save Transcription</span>
+            <span className={roomStyles.sidebarCardLabel}>Continuous Save</span>
             <span className={roomStyles.sidebarCardHint}>
-              Toggle to stream segments to Supabase.
+              Auto-save captions to a single database record.
             </span>
           </div>
           <label className={roomStyles.sidebarSwitch}>
@@ -765,7 +765,7 @@ function CaptionsPanel({
               type="checkbox"
               checked={continuousSaveEnabled}
               onChange={(event) => onContinuousSaveChange(event.target.checked)}
-              aria-label="Toggle live transcription save"
+              aria-label="Toggle continuous transcription save"
             />
             <span className={roomStyles.sidebarSwitchTrack}>
               <span className={roomStyles.sidebarSwitchThumb} />

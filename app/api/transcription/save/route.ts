@@ -51,17 +51,20 @@ export async function POST(request: NextRequest) {
     const sourceLang = segments[0]?.language || 'auto';
     const speakerId = segments[0]?.source || 'batch';
 
-    // Check for existing transcript
-    const { data: existing, error: fetchError } = await supabase
+    // Check for existing transcript, most recent first
+    const { data: existingRows, error: fetchError } = await supabase
       .from('transcript_segments')
-      .select('source_text')
+      .select('id, source_text')
       .eq('meeting_id', meetingId)
-      .single();
+      .order('created_at', { ascending: false })
+      .limit(1);
 
-    if (fetchError && fetchError.code !== 'PGRST116') {
+    if (fetchError) {
       console.error('Supabase fetch error:', fetchError);
       return new NextResponse('Database error', { status: 500 });
     }
+
+    const existing = existingRows && existingRows.length > 0 ? existingRows[0] : null;
 
     if (existing) {
       const updatedText = existing.source_text + '\n\n-- MANUAL SAVE --\n' + fullText;
@@ -71,8 +74,9 @@ export async function POST(request: NextRequest) {
           source_text: updatedText,
           source_lang: sourceLang,
           speaker_id: speakerId,
+          created_at: new Date().toISOString(),
         })
-        .eq('meeting_id', meetingId);
+        .eq('id', existing.id);
 
       if (updateError) {
         console.error('Supabase update error:', updateError);

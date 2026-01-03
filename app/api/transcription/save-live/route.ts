@@ -38,20 +38,23 @@ export async function POST(request: Request) {
       return new NextResponse('Supabase not configured', { status: 503 });
     }
 
-    // Check if a row already exists for this meeting
-    const { data: existing, error: fetchError } = await supabase
+    // Check for existing transcript, most recent first
+    const { data: existingRows, error: fetchError } = await supabase
       .from('transcript_segments')
-      .select('source_text')
+      .select('id, source_text')
       .eq('meeting_id', meetingId)
-      .single();
+      .order('created_at', { ascending: false })
+      .limit(1);
 
-    if (fetchError && fetchError.code !== 'PGRST116') { // PGRST116 is "No rows found"
+    if (fetchError) {
       console.error('Fetch existing transcript failed', fetchError);
       return new NextResponse('Database error', { status: 500 });
     }
 
+    const existing = existingRows && existingRows.length > 0 ? existingRows[0] : null;
+
     if (existing) {
-      // Append to existing row
+      // Append to the most recent existing row
       const updatedText = existing.source_text + '\n' + sourceText;
       const { error: updateError } = await supabase
         .from('transcript_segments')
@@ -59,15 +62,16 @@ export async function POST(request: Request) {
           source_text: updatedText,
           speaker_id: speakerId ?? null,
           source_lang: sourceLang ?? null,
+          created_at: new Date().toISOString(), // Keep it "recent"
         })
-        .eq('meeting_id', meetingId);
+        .eq('id', existing.id);
 
       if (updateError) {
         console.error('Update transcript segment failed', updateError);
         return new NextResponse('Failed to update', { status: 500 });
       }
     } else {
-      // Insert new row
+      // Insert new row if none exists
       const { error: insertError } = await supabase.from('transcript_segments').insert({
         meeting_id: meetingId,
         source_text: sourceText,
