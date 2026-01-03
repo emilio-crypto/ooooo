@@ -196,6 +196,11 @@ function VideoConferenceComponent(props: {
   const [waitingRoomEnabled, setWaitingRoomEnabled] = React.useState(false);
   const [waitingList, setWaitingList] = React.useState<{ identity: string; name: string }[]>([]);
   const [admittedIds, setAdmittedIds] = React.useState<Set<string>>(new Set());
+  const [isListening, setIsListening] = React.useState(false);
+  const [targetLanguage, setTargetLanguage] = React.useState('en');
+  const [translationQueue, setTranslationQueue] = React.useState<string[]>([]);
+  const [isAudioPlaying, setIsAudioPlaying] = React.useState(false);
+  const audioRef = React.useRef<HTMLAudioElement | null>(null);
   const layoutContext = useCreateLayoutContext();
 
   const playJoinSound = React.useCallback(() => {
@@ -415,6 +420,8 @@ function VideoConferenceComponent(props: {
   const handleTranscriptSegment = React.useCallback(
     async (segment: TranscriptSegment) => {
       setTranscriptSegments((prev) => [...prev, segment]);
+      
+      // Save to Supabase if enabled
       if (continuousSaveEnabled) {
         try {
           await fetch('/api/transcription/save-live', {
@@ -431,9 +438,73 @@ function VideoConferenceComponent(props: {
           console.warn('Live transcription save failed', error);
         }
       }
+
+      // Handle translation and TTS if listening
+      if (isListening && segment.text.trim()) {
+        try {
+          // 1. Translate via Ollama
+          const transRes = await fetch('/api/translate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              text: segment.text,
+              targetLanguage: targetLanguage,
+            }),
+          });
+          
+          if (!transRes.ok) return;
+          const { translatedText } = await transRes.json();
+
+          // 2. TTS via Cartesia
+          const ttsRes = await fetch('/api/tts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: translatedText }),
+          });
+
+          if (!ttsRes.ok) return;
+          const audioBlob = await ttsRes.blob();
+          const audioUrl = URL.createObjectURL(audioBlob);
+
+          // 3. Add to audio queue
+          setTranslationQueue((prev) => [...prev, audioUrl]);
+        } catch (error) {
+          console.warn('Translation/TTS flow failed', error);
+        }
+      }
     },
-    [continuousSaveEnabled, roomName, captionLanguage, room],
+    [continuousSaveEnabled, roomName, captionLanguage, room, isListening, targetLanguage],
   );
+
+  // Audio queue runner
+  React.useEffect(() => {
+    if (translationQueue.length > 0 && !isAudioPlaying && isListening) {
+      const nextAudio = translationQueue[0];
+      setIsAudioPlaying(true);
+      
+      if (!audioRef.current) {
+        audioRef.current = new Audio();
+      }
+      
+      audioRef.current.src = nextAudio;
+      audioRef.current.play().catch(console.error);
+      
+      audioRef.current.onended = () => {
+        setTranslationQueue((prev) => prev.slice(1));
+        setIsAudioPlaying(false);
+        URL.revokeObjectURL(nextAudio);
+      };
+    }
+  }, [translationQueue, isAudioPlaying, isListening]);
+
+  // Stop audio if listening is toggled off
+  React.useEffect(() => {
+    if (!isListening) {
+      audioRef.current?.pause();
+      setIsAudioPlaying(false);
+      setTranslationQueue([]);
+    }
+  }, [isListening]);
 
   const admitParticipant = React.useCallback((identity: string) => {
     setWaitingList((prev) => prev.filter((p) => p.identity !== identity));
@@ -543,7 +614,14 @@ function VideoConferenceComponent(props: {
           />
         );
       case 'translator':
-        return <TranslatorPanel />;
+        return (
+          <TranslatorPanel
+            isListening={isListening}
+            onListenToggle={setIsListening}
+            targetLanguage={targetLanguage}
+            onTargetLanguageChange={setTargetLanguage}
+          />
+        );
       case 'tools':
         return <ToolsPanel />;
       default:
@@ -993,10 +1071,24 @@ function ToolsPanel() {
   );
 }
 
-function TranslatorPanel() {
+function TranslatorPanel({
+  isListening,
+  onListenToggle,
+  targetLanguage,
+  onTargetLanguageChange,
+}: {
+  isListening: boolean;
+  onListenToggle: (enabled: boolean) => void;
+  targetLanguage: string;
+  onTargetLanguageChange: (lang: string) => void;
+}) {
   const [autoTranslate, setAutoTranslate] = React.useState(false);
   const [translateCaptions, setTranslateCaptions] = React.useState(false);
-  const [targetLanguage, setTargetLanguage] = React.useState('en');
+  const room = React.useContext(RoomContext);
+  
+  // Check if any remote participant is currently broadcasting transcription
+  // For this UI, we'll highlight if transcription is enabled in the room
+  const isBroadcasting = true; // Placeholder for active broadcast detection
 
   return (
     <div className={roomStyles.sidebarPanel}>
@@ -1004,6 +1096,51 @@ function TranslatorPanel() {
         <h3>Translator</h3>
       </div>
       <div className={roomStyles.sidebarBody}>
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Listen to Translation</span>
+            <span className={roomStyles.sidebarCardHint}>
+              Hear real-time translations via AI voice.
+            </span>
+          </div>
+          <button
+            className={`${roomStyles.sidebarCardButton} ${isListening ? roomStyles.sidebarCardButtonActive : ''} ${isBroadcasting ? roomStyles.sidebarCardButtonHighlight : ''}`}
+            onClick={() => onListenToggle(!isListening)}
+            title={isListening ? 'Stop listening' : 'Start listening'}
+          >
+            {isListening ? 'Stop Listening' : 'Start Listening'}
+            {isBroadcasting && !isListening && (
+              <span className={roomStyles.broadcastPulse} />
+            )}
+          </button>
+        </div>
+
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Target language</span>
+            <span className={roomStyles.sidebarCardHint}>Choose your translation language.</span>
+          </div>
+          <select
+            title="Target Language"
+            aria-label="Target Language"
+            className={roomStyles.sidebarSelect}
+            value={targetLanguage}
+            onChange={(event) => onTargetLanguageChange(event.target.value)}
+          >
+            <option value="en">English</option>
+            <option value="es">Spanish</option>
+            <option value="fr">French</option>
+            <option value="de">German</option>
+            <option value="it">Italian</option>
+            <option value="pt">Portuguese</option>
+            <option value="zh">Chinese</option>
+            <option value="ja">Japanese</option>
+            <option value="ko">Korean</option>
+          </select>
+        </div>
+
+        <hr className={roomStyles.separator} />
+
         <div className={roomStyles.sidebarCard}>
           <div className={roomStyles.sidebarCardText}>
             <span className={roomStyles.sidebarCardLabel}>Auto-translate chat</span>
@@ -1037,24 +1174,6 @@ function TranslatorPanel() {
               <span className={roomStyles.sidebarSwitchThumb} />
             </span>
           </label>
-        </div>
-        <div className={roomStyles.sidebarCard}>
-          <div className={roomStyles.sidebarCardText}>
-            <span className={roomStyles.sidebarCardLabel}>Target language</span>
-            <span className={roomStyles.sidebarCardHint}>Choose your translation language.</span>
-          </div>
-          <select
-            title="Target Language"
-            aria-label="Target Language"
-            className={roomStyles.sidebarSelect}
-            value={targetLanguage}
-            onChange={(event) => setTargetLanguage(event.target.value)}
-          >
-            <option value="en">English</option>
-            <option value="es">Spanish</option>
-            <option value="fr">French</option>
-            <option value="de">German</option>
-          </select>
         </div>
       </div>
     </div>
