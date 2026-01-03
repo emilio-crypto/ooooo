@@ -463,6 +463,7 @@
   padding: 0.875rem 1rem;
   font-size: 0.875rem;
   min-height: 44px;
+  margin-right: 0.25rem;
 }
 
 .chatWrapper :global(.lk-chat-form-input):focus {

@@ -25,7 +25,7 @@ function Tabs(props: React.PropsWithChildren<{}>) {
             onTabSelected(index);
           }
         }}
-        aria-pressed={isSelected ? 'true' : 'false'}
+        aria-pressed={isSelected}
       >
         {/* @ts-ignore */}
         {child?.props.label}
