@@ -30,8 +30,7 @@ export async function POST(request: NextRequest) {
       return new NextResponse('Supabase env is not configured', { status: 503 });
     }
 
-    const body = await request.json();
-    const { meetingId, segments } = body;
+    const { meetingId, segments } = await request.json();
 
     if (!meetingId || !segments || !Array.isArray(segments)) {
       return new NextResponse('Invalid payload', { status: 400 });
@@ -41,26 +40,61 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ saved: 0 });
     }
 
-    // Map segments to table schema
-    // Table: transcript_segments (meeting_id, source_lang, source_text)
-    const rows = segments.map((seg: any) => ({
-      meeting_id: meetingId,
-      source_text: seg.text,
-      source_lang: seg.language || 'auto',
-      // speaker_id? Can use seg.source
-      speaker_id: seg.source || 'unknown',
-    }));
+    // Consolidate segments into one text block
+    const fullText = segments
+      .map((seg: any) => {
+        const speaker = seg.speakerName || seg.source || 'Unknown';
+        return `[${speaker}]: ${seg.text}`;
+      })
+      .join('\n');
 
-    const { error } = await supabase
+    const sourceLang = segments[0]?.language || 'auto';
+    const speakerId = segments[0]?.source || 'batch';
+
+    // Check for existing transcript
+    const { data: existing, error: fetchError } = await supabase
       .from('transcript_segments')
-      .insert(rows);
+      .select('source_text')
+      .eq('meeting_id', meetingId)
+      .single();
 
-    if (error) {
-      console.error('Supabase insert error:', error);
-      return new NextResponse('Database error: ' + error.message, { status: 500 });
+    if (fetchError && fetchError.code !== 'PGRST116') {
+      console.error('Supabase fetch error:', fetchError);
+      return new NextResponse('Database error', { status: 500 });
     }
 
-    return NextResponse.json({ saved: rows.length });
+    if (existing) {
+      const updatedText = existing.source_text + '\n\n-- MANUAL SAVE --\n' + fullText;
+      const { error: updateError } = await supabase
+        .from('transcript_segments')
+        .update({
+          source_text: updatedText,
+          source_lang: sourceLang,
+          speaker_id: speakerId,
+        })
+        .eq('meeting_id', meetingId);
+
+      if (updateError) {
+        console.error('Supabase update error:', updateError);
+        return new NextResponse('Database error', { status: 500 });
+      }
+    } else {
+      const { error: insertError } = await supabase
+        .from('transcript_segments')
+        .insert({
+          meeting_id: meetingId,
+          source_text: fullText,
+          source_lang: sourceLang,
+          speaker_id: speakerId,
+        });
+
+      if (insertError) {
+        console.error('Supabase insert error:', insertError);
+        return new NextResponse('Database error', { status: 500 });
+      }
+    }
+
+    return NextResponse.json({ saved: segments.length });
   } catch (error) {
     console.error('Save transcription error:', error);
     return new NextResponse('Internal error', { status: 500 });

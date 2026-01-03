@@ -38,16 +38,47 @@ export async function POST(request: Request) {
       return new NextResponse('Supabase not configured', { status: 503 });
     }
 
-    // Always append a new row to preserve previous transcription segments
-    const { error: insertError } = await supabase.from('transcript_segments').insert({
-      meeting_id: meetingId,
-      source_text: sourceText,
-      source_lang: sourceLang ?? null,
-      speaker_id: speakerId ?? null,
-    });
-    if (insertError) {
-      console.error('Insert transcript segment failed', insertError);
-      return new NextResponse('Failed to save', { status: 500 });
+    // Check if a row already exists for this meeting
+    const { data: existing, error: fetchError } = await supabase
+      .from('transcript_segments')
+      .select('source_text')
+      .eq('meeting_id', meetingId)
+      .single();
+
+    if (fetchError && fetchError.code !== 'PGRST116') { // PGRST116 is "No rows found"
+      console.error('Fetch existing transcript failed', fetchError);
+      return new NextResponse('Database error', { status: 500 });
+    }
+
+    if (existing) {
+      // Append to existing row
+      const updatedText = existing.source_text + '\n' + sourceText;
+      const { error: updateError } = await supabase
+        .from('transcript_segments')
+        .update({
+          source_text: updatedText,
+          speaker_id: speakerId ?? null,
+          source_lang: sourceLang ?? null,
+        })
+        .eq('meeting_id', meetingId);
+
+      if (updateError) {
+        console.error('Update transcript segment failed', updateError);
+        return new NextResponse('Failed to update', { status: 500 });
+      }
+    } else {
+      // Insert new row
+      const { error: insertError } = await supabase.from('transcript_segments').insert({
+        meeting_id: meetingId,
+        source_text: sourceText,
+        source_lang: sourceLang ?? null,
+        speaker_id: speakerId ?? null,
+      });
+
+      if (insertError) {
+        console.error('Insert transcript segment failed', insertError);
+        return new NextResponse('Failed to save', { status: 500 });
+      }
     }
 
     return NextResponse.json({ ok: true });
