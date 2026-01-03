@@ -159,6 +159,9 @@ export function SuccessClassControlBar({
   const [isMicEnabled, setIsMicEnabled] = React.useState(true);
   const [isCameraEnabled, setIsCameraEnabled] = React.useState(true);
   const [isScreenSharing, setIsScreenSharing] = React.useState(false);
+  const [isScreenShareMenuOpen, setIsScreenShareMenuOpen] = React.useState(false);
+  const [shareAudioEnabled, setShareAudioEnabled] = React.useState(false);
+  const screenShareMenuRef = React.useRef<HTMLDivElement | null>(null);
 
   // Sync state with actual track status
   React.useEffect(() => {
@@ -172,6 +175,24 @@ export function SuccessClassControlBar({
       setIsScreenSharing(screenPub?.track !== undefined);
     }
   }, [localParticipant]);
+
+  React.useEffect(() => {
+    if (!isScreenShareMenuOpen) {
+      return;
+    }
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (!screenShareMenuRef.current) {
+        return;
+      }
+      if (!screenShareMenuRef.current.contains(event.target as Node)) {
+        setIsScreenShareMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isScreenShareMenuOpen]);
 
   const toggleMicrophone = async () => {
     if (localParticipant) {
@@ -189,15 +210,31 @@ export function SuccessClassControlBar({
     }
   };
 
-  const toggleScreenShare = async () => {
-    if (localParticipant) {
-      if (isScreenSharing) {
-        await localParticipant.setScreenShareEnabled(false);
-        setIsScreenSharing(false);
-      } else {
-        await localParticipant.setScreenShareEnabled(true);
-        setIsScreenSharing(true);
-      }
+  const stopScreenShare = async () => {
+    if (!localParticipant) {
+      return;
+    }
+    await localParticipant.setScreenShareEnabled(false);
+    setIsScreenSharing(false);
+  };
+
+  const startScreenShare = async (displaySurface: 'browser' | 'monitor') => {
+    if (!localParticipant) {
+      return;
+    }
+    try {
+      const options = {
+        audio: shareAudioEnabled,
+        video: { displaySurface },
+        ...(displaySurface === 'browser' ? { preferCurrentTab: true } : {}),
+        ...(shareAudioEnabled ? { systemAudio: 'include' } : {}),
+      };
+      const publication = await localParticipant.setScreenShareEnabled(true, options);
+      setIsScreenSharing(Boolean(publication?.track));
+      setIsScreenShareMenuOpen(false);
+    } catch (error) {
+      console.error('Failed to start screen share:', error);
+      setIsScreenSharing(false);
     }
   };
 
@@ -242,13 +279,58 @@ export function SuccessClassControlBar({
       </button>
 
       {/* Screen Share */}
-      <button
-        className={`${styles.controlButton} ${isScreenSharing ? styles.controlButtonActive : ''}`}
-        onClick={toggleScreenShare}
-        title={isScreenSharing ? 'Stop sharing' : 'Share screen'}
-      >
-        <ScreenShareIcon />
-      </button>
+      <div className={styles.screenShareWrapper} ref={screenShareMenuRef}>
+        <button
+          className={`${styles.controlButton} ${isScreenSharing ? styles.controlButtonActive : ''}`}
+          onClick={() => {
+            if (isScreenSharing) {
+              stopScreenShare();
+              return;
+            }
+            setIsScreenShareMenuOpen((prev) => !prev);
+          }}
+          title={isScreenSharing ? 'Stop sharing' : 'Share screen'}
+          aria-expanded={isScreenShareMenuOpen}
+          aria-haspopup="menu"
+        >
+          <ScreenShareIcon />
+        </button>
+        {isScreenShareMenuOpen && !isScreenSharing && (
+          <div className={styles.screenShareMenu} role="menu">
+            <button
+              className={styles.screenShareOption}
+              type="button"
+              onClick={() => startScreenShare('browser')}
+              role="menuitem"
+            >
+              Share tab
+            </button>
+            <button
+              className={styles.screenShareOption}
+              type="button"
+              onClick={() => startScreenShare('monitor')}
+              role="menuitem"
+            >
+              Share screen
+            </button>
+            <label className={styles.screenShareToggle}>
+              <span className={styles.screenShareToggleLabel}>Share audio</span>
+              <span className={styles.screenShareToggleControl}>
+                <input
+                  className={styles.screenShareToggleInput}
+                  type="checkbox"
+                  checked={shareAudioEnabled}
+                  onChange={(event) => setShareAudioEnabled(event.target.checked)}
+                  aria-label="Share screen audio"
+                />
+                <span className={styles.screenShareToggleTrack}>
+                  <span className={styles.screenShareToggleThumb} />
+                </span>
+              </span>
+            </label>
+          </div>
+        )}
+      </div>
 
       <div className={styles.divider} />
 

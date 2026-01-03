@@ -121,10 +121,10 @@ End log:
 
 - Timestamp: 2026-01-04 04:30
 - Changed:
-  - Updated  with session persistence logic via .
-  - Modified  for floating sidebar () and floating chat input.
-  - Added toggle functionality for Participants/Chat in .
-  - Added mute/unmute buttons to .
+  - Updated `PageClientImpl.tsx` with session persistence logic via `sessionStorage`.
+  - Modified `SuccessClass.module.css` for floating sidebar (right margin) and floating chat input.
+  - Added toggle functionality for Participants/Chat in `SuccessClassControlBar.tsx`.
+  - Added mute/unmute buttons to `ParticipantsPanel.tsx`.
 - Tests: Manual verification of UI layout (partial).
 - Status: DONE
 
@@ -133,10 +133,12 @@ Title: Fix Vercel Build Error
 Status: DONE
 
 Start log:
+
 - Timestamp: Sun Jan  4 03:49:26 PST 2026
 - Plan: Fix image import error by using static paths.
 
 End log:
+
 - Timestamp: Sun Jan  4 03:49:26 PST 2026
 - Changed: Refactored CameraSettings.tsx.
 - Status: DONE
@@ -146,10 +148,12 @@ Title: Implement Supabase Keys & Fix CameraSettings
 Status: DONE
 
 Start log:
+
 - Timestamp: Sun Jan  4 03:58:46 PST 2026
 - Plan: Update .env.local with new keys and fix CameraSettings.tsx corruption.
 
 End log:
+
 - Timestamp: Sun Jan  4 03:58:46 PST 2026
 - Changed: Updated .env.local (Supabase anon/service keys), Restored CameraSettings.tsx.
 - Tests: Build should pass locally. Git push failed (403).
@@ -160,10 +164,12 @@ Title: Update LiveKit Credentials
 Status: DONE
 
 Start log:
+
 - Timestamp: Sun Jan  4 04:03:55 PST 2026
 - Plan: Update LiveKit URL in .env.local.
 
 End log:
+
 - Timestamp: Sun Jan  4 04:03:55 PST 2026
 - Changed: Updated LIVEKIT_URL to wss://orbit-class-9q0lm4x3.livekit.cloud. Added token as comment.
 - Status: DONE
@@ -173,10 +179,12 @@ Title: Update LiveKit Keys
 Status: DONE
 
 Start log:
+
 - Timestamp: Sun Jan  4 04:04:32 PST 2026
 - Plan: Update LiveKit API Key and Secret in .env.local.
 
 End log:
+
 - Timestamp: Sun Jan  4 04:04:32 PST 2026
 - Changed: Updated LIVEKIT_API_KEY and SECRET.
 - Status: DONE
@@ -186,10 +194,12 @@ Title: Final Linter Fixes
 Status: DONE
 
 Start log:
+
 - Timestamp: Sun Jan  4 04:06:33 PST 2026
 - Plan: Use conditional rendering for ARIA attributes and CSS variables for inline styles.
 
 End log:
+
 - Timestamp: Sun Jan  4 04:06:33 PST 2026
 - Changed: Refactored CameraSettings.tsx to eliminate expression-based ARIA attributes and inline style warnings.
 - Status: DONE
@@ -199,10 +209,27 @@ Title: Final Commit
 Status: DONE
 
 Start log:
+
 - Timestamp: Sun Jan  4 04:25:33 PST 2026
 - Plan: Commit all changes including LiveCaptions.
 
 End log:
+
 - Timestamp: Sun Jan  4 04:25:33 PST 2026
 - Changed: Added LiveCaptions.tsx, Transcription API, and CameraSettings refactor.
+- Status: DONE
+
+Task ID: T-0013
+Title: Add WebSpeech and VAD
+Status: DONE
+
+Start log:
+
+- Timestamp: Sun Jan 4 04:41:00 PST 2026
+- Plan: Implement WebSpeech API, Language Detection, and VAD.
+
+End log:
+
+- Timestamp: Sun Jan 4 04:41:00 PST 2026
+- Changed: Updated LiveCaptions.tsx and API route to support dual engines and VAD.
 - Status: DONE

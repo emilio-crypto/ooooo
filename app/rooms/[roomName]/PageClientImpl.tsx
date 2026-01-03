@@ -316,6 +316,10 @@ function VideoConferenceComponent(props: {
           <CaptionsPanel
             captionsEnabled={captionsEnabled}
             onCaptionsToggle={setCaptionsEnabled}
+            captionLanguage={captionLanguage}
+            onCaptionLanguageChange={setCaptionLanguage}
+            captionEngine={captionEngine}
+            onCaptionEngineChange={setCaptionEngine}
           />
         );
       case 'settings':
@@ -339,7 +343,12 @@ function VideoConferenceComponent(props: {
         {/* Main video grid */}
         <div className={roomStyles.videoGridContainer}>
           <VideoGrid />
-          <LiveCaptions room={room} enabled={captionsEnabled} />
+          <LiveCaptions 
+            room={room} 
+            enabled={captionsEnabled} 
+            engine={captionEngine}
+            language={captionLanguage}
+          />
         </div>
         
         {/* Right Sidebar */}
@@ -426,6 +435,7 @@ function CaptionsPanel({
             <span className={roomStyles.sidebarCardHint}>Service provider.</span>
           </div>
           <select
+            aria-label="Caption Engine"
             className={roomStyles.sidebarSelect}
             value={captionEngine}
             onChange={(event) => onCaptionEngineChange(event.target.value as 'deepgram' | 'webspeech')}
@@ -441,6 +451,7 @@ function CaptionsPanel({
             <span className={roomStyles.sidebarCardHint}>Auto-detect or choose a language.</span>
           </div>
           <select
+            aria-label="Caption Language"
             className={roomStyles.sidebarSelect}
             value={captionLanguage}
             onChange={(event) => onCaptionLanguageChange(event.target.value)}
@@ -529,6 +540,7 @@ function SettingsPanel() {
             <span className={roomStyles.sidebarCardHint}>Balance clarity and bandwidth.</span>
           </div>
           <select
+            aria-label="Video Quality"
             className={roomStyles.sidebarSelect}
             value={videoQuality}
             onChange={(event) => setVideoQuality(event.target.value)}
@@ -594,6 +606,7 @@ function TranslatorPanel() {
             <span className={roomStyles.sidebarCardHint}>Choose your translation language.</span>
           </div>
           <select
+            aria-label="Target Language"
             className={roomStyles.sidebarSelect}
             value={targetLanguage}
             onChange={(event) => setTargetLanguage(event.target.value)}
