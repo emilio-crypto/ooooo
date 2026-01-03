@@ -7,22 +7,29 @@
   flex-wrap: wrap;
   max-width: calc(100% - 2rem);
   padding: 0.75rem 1rem;
-  background: rgba(20, 20, 20, 0.95);
+  background: rgba(16, 16, 18, 0.92);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--sc-border, rgba(255, 255, 255, 0.1));
   position: fixed;
   bottom: 1rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 100;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
 }
 
 /* Room layout + sidebar sizing */
 .roomLayout {
   --sidebar-width: 360px;
+  --sc-surface: rgba(12, 12, 14, 0.94);
+  --sc-surface-strong: rgba(18, 18, 20, 0.96);
+  --sc-card: rgba(255, 255, 255, 0.06);
+  --sc-card-strong: rgba(255, 255, 255, 0.1);
+  --sc-border: rgba(255, 255, 255, 0.08);
+  --sc-border-strong: rgba(255, 255, 255, 0.16);
+  --sc-muted: rgba(255, 255, 255, 0.6);
 }
 
 @media (max-width: 1200px) {
@@ -62,9 +69,9 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06);
   color: #fff;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -85,7 +92,8 @@
 }
 
 .controlButton:hover {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.2);
   transform: translateY(-2px);
 }
 
@@ -212,9 +220,9 @@
   top: 0;
   bottom: 0;
   width: var(--sidebar-width);
-  background: linear-gradient(180deg, rgba(20, 20, 20, 0.98) 0%, rgba(8, 8, 8, 0.98) 100%);
-  -webkit-backdrop-filter: blur(24px) saturate(120%);
-  backdrop-filter: blur(24px) saturate(120%);
+  background: linear-gradient(180deg, rgba(20, 20, 22, 0.98) 0%, rgba(8, 8, 10, 0.98) 100%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
   border-left: none;
   border-radius: 0;
   z-index: 50;
@@ -222,7 +230,7 @@
   flex-direction: column;
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease, transform 0.3s ease;
   overflow: visible;
-  box-shadow: -16px 0 36px rgba(0, 0, 0, 0.55);
+  box-shadow: -18px 0 40px rgba(0, 0, 0, 0.6);
   padding: 0.75rem 0.75rem 1rem;
 }
 
@@ -288,7 +296,10 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: transparent;
+  background: var(--sc-surface);
+  border: 1px solid var(--sc-border);
+  border-radius: 16px;
+  overflow: hidden;
   color: #fff;
   min-height: 0;
 }
@@ -297,8 +308,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 1rem 1rem 0.85rem;
+  border-bottom: 1px solid var(--sc-border);
+  background: rgba(255, 255, 255, 0.02);
 }
 
 .sidebarHeaderText {
@@ -309,7 +321,7 @@
 
 .sidebarHeaderMeta {
   font-size: 0.7rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--sc-muted, rgba(255, 255, 255, 0.5));
 }
 
 .sidebarHeaderActions {
@@ -319,8 +331,8 @@
 }
 
 .sidebarHeaderButton {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sc-border);
+  background: rgba(255, 255, 255, 0.08);
   color: #fff;
   border-radius: 999px;
   padding: 0.35rem 0.75rem;
@@ -352,20 +364,27 @@
 .participantsList {
   flex: 1;
   overflow-y: auto;
-  padding: 0.5rem;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
 }
 
 .participantItem {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.75rem;
-  border-radius: 8px;
-  transition: background 0.15s ease;
+  padding: 0.75rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid var(--sc-border);
+  background: var(--sc-card);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
 .participantItem:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--sc-card-strong);
+  border-color: var(--sc-border-strong);
+  transform: translateY(-1px);
 }
 
 .participantAvatar {
@@ -375,7 +394,7 @@
   align-items: center;
   justify-content: center;
   background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 0.875rem;
   font-weight: 600;
   color: #fff;
@@ -412,21 +431,22 @@
 }
 
 .participantControl {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.1);
-  border: none;
-  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
   color: #fff;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .participantControl:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.16);
 }
 
 .participantRemove {
@@ -470,7 +490,7 @@
   display: grid;
   grid-template-rows: 1fr auto;
   gap: 0.75rem;
-  padding: 0.75rem 0.5rem 1rem;
+  padding: 0.85rem 0.75rem 1rem;
 }
 
 .agentMessages {
@@ -487,14 +507,14 @@
   gap: 0.4rem;
   padding: 0.75rem;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--sc-border);
+  background: var(--sc-card);
 }
 
 .agentMessageUser {
   align-self: flex-end;
-  background: rgba(34, 197, 94, 0.14);
-  border-color: rgba(34, 197, 94, 0.3);
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.4);
 }
 
 .agentMessageAssistant {
@@ -532,8 +552,8 @@
 
 .agentInput {
   flex: 1;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 12px;
   color: #fff;
   padding: 0.65rem 0.75rem;
@@ -545,7 +565,7 @@
 .agentInput:focus {
   outline: none;
   border-color: #22c55e;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .agentSendButton {
@@ -577,7 +597,7 @@
 .sidebarBody {
   flex: 1;
   overflow-y: auto;
-  padding: 0.75rem 0.5rem 1rem;
+  padding: 0.85rem 0.75rem 1rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -588,10 +608,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.75rem;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 0.85rem;
+  border-radius: 14px;
+  background: var(--sc-card);
+  border: 1px solid var(--sc-border);
 }
 
 .sidebarCardText {
@@ -608,12 +628,12 @@
 
 .sidebarCardHint {
   font-size: 0.7rem;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--sc-muted, rgba(255, 255, 255, 0.55));
 }
 
 .sidebarSelect {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 10px;
   color: #fff;
   padding: 0.45rem 0.6rem;
@@ -647,7 +667,7 @@
   width: 42px;
   height: 24px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.2);
   transition: background 0.2s ease;
 }
 
@@ -670,6 +690,47 @@
   transform: translateX(18px);
 }
 
+.captionsOverlay {
+  position: absolute;
+  left: 50%;
+  bottom: 6rem;
+  transform: translateX(-50%);
+  width: min(900px, 90%);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.captionsBar {
+  width: 100%;
+  padding: 0.65rem 1.1rem;
+  border-radius: 999px;
+  background: rgba(8, 8, 10, 0.7);
+  border: 1px solid var(--sc-border);
+  color: #fff;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+@media (max-width: 640px) {
+  .captionsOverlay {
+    bottom: 7rem;
+    width: min(520px, 92%);
+  }
+
+  .captionsBar {
+    font-size: 0.82rem;
+  }
+}
+
 /* Chat wrapper to match participants styling */
 .chatWrapper {
   flex: 1;
@@ -690,7 +751,7 @@
 
 .chatWrapper :global(.lk-chat-messages) {
   flex: 1;
-  padding: 1rem;
+  padding: 1rem 0.85rem;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -698,8 +759,8 @@
 }
 
 .chatWrapper :global(.lk-chat-entry) {
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 12px;
+  background: var(--sc-card);
+  border-radius: 14px;
   padding: 1rem;
   margin: 0;
   display: flex;
@@ -728,9 +789,9 @@
 }
 
 .chatWrapper :global(.lk-chat-form) {
-  padding: 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(0, 0, 0, 0.4);
+  padding: 0.85rem 0.85rem 1rem;
+  border-top: 1px solid var(--sc-border);
+  background: rgba(0, 0, 0, 0.32);
   display: flex;
   gap: 0.75rem;
   align-items: center;
@@ -740,8 +801,8 @@
 
 .chatWrapper :global(.lk-chat-form-input) {
   flex: 1;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 12px;
   color: #fff;
   padding: 0.875rem 1rem;
@@ -863,4 +924,8 @@
 
 .effectButtonActive {
   border: 2px solid #0090ff;
+}
+
+.imageButton {
+  background-image: var(--bg-image);
 }

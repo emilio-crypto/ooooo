@@ -82,48 +82,77 @@ export function CameraSettings() {
       <div className={roomStyles.effectsSection}>
         <div className={roomStyles.effectsTitle}>Background Effects</div>
         <div className={roomStyles.effectsList}>
-          <button
-            onClick={() => selectBackground('none')}
-            className={`lk-button ${roomStyles.effectButton} ${
-              backgroundType === 'none' ? roomStyles.effectButtonActive : ''
-            }`}
-            aria-pressed={backgroundType === 'none' ? 'true' : 'false'}
-          >
-            None
-          </button>
-
-          <button
-            onClick={() => selectBackground('blur')}
-            className={`lk-button ${roomStyles.blurButton} ${
-              backgroundType === 'blur' ? roomStyles.effectButtonActive : ''
-            }`}
-            aria-pressed={backgroundType === 'blur' ? 'true' : 'false'}
-          >
-            <div className={roomStyles.blurOverlay} />
-            <span className={roomStyles.effectLabel}>Blur</span>
-          </button>
-
-          {BACKGROUND_IMAGES.map((image) => (
+          {backgroundType === 'none' ? (
             <button
-              key={image.path.src}
-              onClick={() => selectBackground('image', image.path.src)}
-              className={`lk-button ${roomStyles.imageButton} ${
-                backgroundType === 'image' && virtualBackgroundImagePath === image.path.src
-                  ? roomStyles.effectButtonActive
-                  : roomStyles.effectButton
-              }`}
-              aria-pressed={
-                backgroundType === 'image' && virtualBackgroundImagePath === image.path.src
-                  ? 'true'
-                  : 'false'
-              }
-              style={{
-                backgroundImage: `url(${image.path.src})`,
-              }}
+              onClick={() => selectBackground('none')}
+              className={`lk-button ${roomStyles.effectButton} ${roomStyles.effectButtonActive}`}
+              aria-pressed="true"
             >
-              <span className={roomStyles.effectLabel}>{image.name}</span>
+              None
             </button>
-          ))}
+          ) : (
+            <button
+              onClick={() => selectBackground('none')}
+              className={`lk-button ${roomStyles.effectButton}`}
+              aria-pressed="false"
+            >
+              None
+            </button>
+          )}
+
+          {backgroundType === 'blur' ? (
+            <button
+              onClick={() => selectBackground('blur')}
+              className={`lk-button ${roomStyles.blurButton} ${roomStyles.effectButtonActive}`}
+              aria-pressed="true"
+            >
+              <div className={roomStyles.blurOverlay} />
+              <span className={roomStyles.effectLabel}>Blur</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => selectBackground('blur')}
+              className={`lk-button ${roomStyles.blurButton}`}
+              aria-pressed="false"
+            >
+              <div className={roomStyles.blurOverlay} />
+              <span className={roomStyles.effectLabel}>Blur</span>
+            </button>
+          )}
+
+          {BACKGROUND_IMAGES.map((image) => {
+            const isSelected =
+              backgroundType === 'image' && virtualBackgroundImagePath === image.path.src;
+            return isSelected ? (
+              <button
+                key={image.path.src}
+                onClick={() => selectBackground('image', image.path.src)}
+                className={`lk-button ${roomStyles.imageButton} ${roomStyles.effectButtonActive}`}
+                aria-pressed="true"
+                style={
+                  {
+                    '--bg-image': `url(${image.path.src})`,
+                  } as React.CSSProperties
+                }
+              >
+                <span className={roomStyles.effectLabel}>{image.name}</span>
+              </button>
+            ) : (
+              <button
+                key={image.path.src}
+                onClick={() => selectBackground('image', image.path.src)}
+                className={`lk-button ${roomStyles.imageButton} ${roomStyles.effectButton}`}
+                aria-pressed="false"
+                style={
+                  {
+                    '--bg-image': `url(${image.path.src})`,
+                  } as React.CSSProperties
+                }
+              >
+                <span className={roomStyles.effectLabel}>{image.name}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>
