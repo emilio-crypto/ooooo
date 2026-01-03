@@ -301,6 +301,46 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
+.sidebarHeaderText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.sidebarHeaderMeta {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.sidebarHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sidebarHeaderButton {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sidebarHeaderButton:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.sidebarHeaderButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .sidebarHeader h3 {
   margin: 0;
   font-size: 0.875rem;
@@ -387,6 +427,15 @@
 
 .participantControl:hover {
   background: rgba(255, 255, 255, 0.2);
+}
+
+.participantRemove {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+}
+
+.participantRemove:hover {
+  background: rgba(239, 68, 68, 0.28);
 }
 
 .controlMuted {
@@ -805,4 +854,13 @@
   background-position: center;
   width: 80px;
   height: 60px;
+}
+
+.effectButton {
+  min-width: 80px;
+  border: 1px solid #d1d1d1;
+}
+
+.effectButtonActive {
+  border: 2px solid #0090ff;
 }

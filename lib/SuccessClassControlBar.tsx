@@ -67,6 +67,15 @@ const ChatIcon = () => (
   </svg>
 );
 
+const BotIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="4" y="6" width="16" height="12" rx="4" />
+    <circle cx="9" cy="12" r="1.5" />
+    <circle cx="15" cy="12" r="1.5" />
+    <line x1="12" y1="3" x2="12" y2="6" />
+  </svg>
+);
+
 const TranslatorIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M4 5h7" />
@@ -106,7 +115,7 @@ const LeaveIcon = () => (
   </svg>
 );
 
-const AgentIcon = () => (
+const ParticipantsIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
     <circle cx="9" cy="7" r="4" />
@@ -117,11 +126,13 @@ const AgentIcon = () => (
 
 interface SuccessClassControlBarProps {
   onChatToggle?: () => void;
+  onParticipantsToggle?: () => void;
   onAgentToggle?: () => void;
   onCaptionsToggle?: () => void;
   onTranslatorToggle?: () => void;
   onSettingsToggle?: () => void;
   isChatOpen?: boolean;
+  isParticipantsOpen?: boolean;
   isAgentOpen?: boolean;
   isCaptionsOpen?: boolean;
   isTranslatorOpen?: boolean;
@@ -130,11 +141,13 @@ interface SuccessClassControlBarProps {
 
 export function SuccessClassControlBar({
   onChatToggle,
+  onParticipantsToggle,
   onAgentToggle,
   onCaptionsToggle,
   onTranslatorToggle,
   onSettingsToggle,
   isChatOpen,
+  isParticipantsOpen,
   isAgentOpen,
   isCaptionsOpen,
   isTranslatorOpen,
@@ -239,14 +252,14 @@ export function SuccessClassControlBar({
 
       <div className={styles.divider} />
 
-      {/* Agent */}
-      {onAgentToggle && (
+      {/* Participants */}
+      {onParticipantsToggle && (
         <button
-          className={`${styles.controlButton} ${isAgentOpen ? styles.controlButtonActive : ''}`}
-          onClick={onAgentToggle}
-          title="Agent panel"
+          className={`${styles.controlButton} ${isParticipantsOpen ? styles.controlButtonActive : ''}`}
+          onClick={onParticipantsToggle}
+          title="Participants"
         >
-          <AgentIcon />
+          <ParticipantsIcon />
         </button>
       )}
 
@@ -258,6 +271,17 @@ export function SuccessClassControlBar({
           title="Toggle chat"
         >
           <ChatIcon />
+        </button>
+      )}
+
+      {/* Agent */}
+      {onAgentToggle && (
+        <button
+          className={`${styles.controlButton} ${isAgentOpen ? styles.controlButtonActive : ''}`}
+          onClick={onAgentToggle}
+          title="Agent"
+        >
+          <BotIcon />
         </button>
       )}
 
