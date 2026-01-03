@@ -16,6 +16,7 @@ function Tabs(props: React.PropsWithChildren<{}>) {
   }
 
   let tabs = React.Children.map(props.children, (child, index) => {
+    const isSelected = tabIndex === index;
     return (
       <button
         className="lk-button"
@@ -24,7 +25,7 @@ function Tabs(props: React.PropsWithChildren<{}>) {
             onTabSelected(index);
           }
         }}
-        aria-pressed={tabIndex === index}
+        aria-pressed={isSelected ? 'true' : 'false'}
       >
         {/* @ts-ignore */}
         {child?.props.label}
@@ -54,12 +55,12 @@ function DemoMeetingTab(props: { label: string }) {
   };
   return (
     <div className={styles.tabContent}>
-      <p style={{ margin: 0 }}>Try LiveKit Meet for free with our live demo project.</p>
-      <button style={{ marginTop: '1rem' }} className="lk-button" onClick={startMeeting}>
-        Start Meeting
+      <p className={styles.description}>Start a new class or join an existing one.</p>
+      <button className={`lk-button ${styles.startButton}`} onClick={startMeeting}>
+        Start Class
       </button>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        <div style={{ display: 'flex', flexDirection: 'row', gap: '1rem' }}>
+      <div className={styles.flexColumn}>
+        <div className={styles.flexRow}>
           <input
             id="use-e2ee"
             type="checkbox"
@@ -69,7 +70,7 @@ function DemoMeetingTab(props: { label: string }) {
           <label htmlFor="use-e2ee">Enable end-to-end encryption</label>
         </div>
         {e2ee && (
-          <div style={{ display: 'flex', flexDirection: 'row', gap: '1rem' }}>
+          <div className={styles.flexRow}>
             <label htmlFor="passphrase">Passphrase</label>
             <input
               id="passphrase"
@@ -105,7 +106,7 @@ function CustomConnectionTab(props: { label: string }) {
   };
   return (
     <form className={styles.tabContent} onSubmit={onSubmit}>
-      <p style={{ marginTop: 0 }}>
+      <p className={styles.customDescription}>
         Connect LiveKit Meet with a custom server using LiveKit Cloud or LiveKit Server.
       </p>
       <input
@@ -121,10 +122,10 @@ function CustomConnectionTab(props: { label: string }) {
         placeholder="Token"
         required
         rows={5}
-        style={{ padding: '1px 2px', fontSize: 'inherit', lineHeight: 'inherit' }}
+        className={styles.textarea}
       />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        <div style={{ display: 'flex', flexDirection: 'row', gap: '1rem' }}>
+      <div className={styles.flexColumn}>
+        <div className={styles.flexRow}>
           <input
             id="use-e2ee"
             type="checkbox"
@@ -134,7 +135,7 @@ function CustomConnectionTab(props: { label: string }) {
           <label htmlFor="use-e2ee">Enable end-to-end encryption</label>
         </div>
         {e2ee && (
-          <div style={{ display: 'flex', flexDirection: 'row', gap: '1rem' }}>
+          <div className={styles.flexRow}>
             <label htmlFor="passphrase">Passphrase</label>
             <input
               id="passphrase"
@@ -146,12 +147,9 @@ function CustomConnectionTab(props: { label: string }) {
         )}
       </div>
 
-      <hr
-        style={{ width: '100%', borderColor: 'rgba(255, 255, 255, 0.15)', marginBlock: '1rem' }}
-      />
+      <hr className={styles.separator} />
       <button
-        style={{ paddingInline: '1.25rem', width: '100%' }}
-        className="lk-button"
+        className={`lk-button ${styles.submitButton}`}
         type="submit"
       >
         Connect
@@ -165,17 +163,13 @@ export default function Page() {
     <>
       <main className={styles.main} data-lk-theme="default">
         <div className="header">
-          <img src="/images/livekit-meet-home.svg" alt="LiveKit Meet" width="360" height="45" />
+          <img src="/images/success-class-logo.svg" alt="Success Class" width="360" height="45" />
           <h2>
-            Open source video conferencing app built on{' '}
-            <a href="https://github.com/livekit/components-js?ref=meet" rel="noopener">
-              LiveKit&nbsp;Components
+            Video conferencing for education, powered by{' '}
+            <a href="https://eburon.ai" rel="noopener">
+              Eburon
             </a>
-            ,{' '}
-            <a href="https://livekit.io/cloud?ref=meet" rel="noopener">
-              LiveKit&nbsp;Cloud
-            </a>{' '}
-            and Next.js.
+            .
           </h2>
         </div>
         <Suspense fallback="Loading">
@@ -186,13 +180,9 @@ export default function Page() {
         </Suspense>
       </main>
       <footer data-lk-theme="default">
-        Hosted on{' '}
-        <a href="https://livekit.io/cloud?ref=meet" rel="noopener">
-          LiveKit Cloud
-        </a>
-        . Source code on{' '}
-        <a href="https://github.com/livekit/meet?ref=meet" rel="noopener">
-          GitHub
+        Powered by{' '}
+        <a href="https://eburon.ai" rel="noopener">
+          Eburon
         </a>
         .
       </footer>
