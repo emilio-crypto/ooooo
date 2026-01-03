@@ -14,24 +14,28 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { roomName, participantIdentity, trackSource, muted } = body;
+    const { roomName, participantIdentity, trackSource, trackSid, muted } = body;
 
-    if (!roomName || !participantIdentity || trackSource === undefined || muted === undefined) {
+    if (!roomName || !participantIdentity || muted === undefined) {
       return new NextResponse('Missing required fields', { status: 400 });
+    }
+    if (!trackSid && trackSource === undefined) {
+      return new NextResponse('Missing trackSid or trackSource', { status: 400 });
     }
 
     const svc = new RoomServiceClient(LIVEKIT_URL, API_KEY, API_SECRET);
-    
-    // Convert string source to TrackSource enum if needed, or rely on SDK handling
-    // source: 0 = unknown, 1 = camera, 2 = microphone, 3 = screenshare
-    // references: https://docs.livekit.io/server-sdk-js/enums/TrackSource.html
-    
-    await svc.mutePublishedTrack(
-      roomName,
-      participantIdentity,
-      trackSource, // 1 for Camera, 2 for Microphone
-      muted
-    );
+
+    let resolvedTrackSid = trackSid as string | undefined;
+    if (!resolvedTrackSid) {
+      const participant = await svc.getParticipant(roomName, participantIdentity);
+      const matchedTrack = participant.tracks?.find((track) => track.source === trackSource);
+      if (!matchedTrack?.sid) {
+        return new NextResponse('Track not found', { status: 404 });
+      }
+      resolvedTrackSid = matchedTrack.sid;
+    }
+
+    await svc.mutePublishedTrack(roomName, participantIdentity, resolvedTrackSid, muted);
 
     return new NextResponse(JSON.stringify({ success: true }), {
       headers: { 'Content-Type': 'application/json' },

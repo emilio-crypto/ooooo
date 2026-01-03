@@ -7,8 +7,9 @@ import { KeyboardShortcuts } from '@/lib/KeyboardShortcuts';
 import { RecordingIndicator } from '@/lib/RecordingIndicator';
 import { ConnectionDetails } from '@/lib/types';
 import { SuccessClassControlBar } from '@/lib/SuccessClassControlBar';
-import { ParticipantsPanel } from '@/lib/ParticipantsPanel';
 import { ChatPanel } from '@/lib/ChatPanel';
+import { ParticipantsPanel } from '@/lib/ParticipantsPanel';
+import { AgentPanel } from '@/lib/AgentPanel';
 import roomStyles from '@/styles/SuccessClass.module.css';
 import {
   LocalUserChoices,
@@ -53,10 +54,7 @@ const ChevronLeftIcon = () => (
   </svg>
 );
 
-// Configurable alias for the agent/participants tab - change this to rename
-const AGENT_ALIAS = 'Trainor';
-
-type SidebarPanel = 'agent' | 'chat' | 'captions' | 'settings' | 'translator';
+type SidebarPanel = 'participants' | 'agent' | 'chat' | 'captions' | 'settings' | 'translator';
 
 export function PageClientImpl(props: {
   roomName: string;
@@ -168,7 +166,7 @@ function VideoConferenceComponent(props: {
   const e2eeEnabled = !!(e2eePassphrase && worker);
 
   const [e2eeSetupComplete, setE2eeSetupComplete] = React.useState(false);
-  const [activeSidebarPanel, setActiveSidebarPanel] = React.useState<SidebarPanel>('agent');
+  const [activeSidebarPanel, setActiveSidebarPanel] = React.useState<SidebarPanel>('participants');
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
 
   const roomOptions = React.useMemo((): RoomOptions => {
@@ -303,8 +301,10 @@ function VideoConferenceComponent(props: {
       return null;
     }
     switch (activeSidebarPanel) {
+      case 'participants':
+        return <ParticipantsPanel alias="Participants" />;
       case 'agent':
-        return <ParticipantsPanel alias={AGENT_ALIAS} />;
+        return <AgentPanel />;
       case 'chat':
         return <ChatPanel />;
       case 'captions':
@@ -348,11 +348,13 @@ function VideoConferenceComponent(props: {
         
         {/* Custom control bar */}
         <SuccessClassControlBar 
+          onParticipantsToggle={() => handleSidebarPanelToggle('participants')}
           onAgentToggle={() => handleSidebarPanelToggle('agent')}
           onChatToggle={() => handleSidebarPanelToggle('chat')}
           onCaptionsToggle={() => handleSidebarPanelToggle('captions')}
           onTranslatorToggle={() => handleSidebarPanelToggle('translator')}
           onSettingsToggle={() => handleSidebarPanelToggle('settings')}
+          isParticipantsOpen={!sidebarCollapsed && activeSidebarPanel === 'participants'}
           isAgentOpen={!sidebarCollapsed && activeSidebarPanel === 'agent'}
           isChatOpen={!sidebarCollapsed && activeSidebarPanel === 'chat'}
           isCaptionsOpen={!sidebarCollapsed && activeSidebarPanel === 'captions'}

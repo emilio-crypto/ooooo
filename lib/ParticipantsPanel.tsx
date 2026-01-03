@@ -53,6 +53,15 @@ const VolumeOffIcon = () => (
   </svg>
 );
 
+const UserRemoveIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="14" height="14">
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <line x1="17" y1="8" x2="23" y2="14" />
+    <line x1="23" y1="8" x2="17" y2="14" />
+  </svg>
+);
+
 export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
   const participants = useParticipants();
   const { localParticipant } = useLocalParticipant();
@@ -60,6 +69,7 @@ export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
   
   // Track muted audio for remote participants (local mute)
   const [mutedParticipants, setMutedParticipants] = React.useState<Set<string>>(new Set());
+  const [isBulkAction, setIsBulkAction] = React.useState(false);
 
   const toggleParticipantMute = (participantId: string) => {
     setMutedParticipants(prev => {
@@ -71,6 +81,43 @@ export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
       }
       return newSet;
     });
+  };
+
+  const handleMuteAll = async () => {
+    if (!room?.name) return;
+    setIsBulkAction(true);
+    try {
+      await fetch('/api/room/mute-all', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          roomName: room.name,
+          trackSource: Track.Source.Microphone,
+          muted: true,
+          excludeIdentity: localParticipant?.identity,
+        }),
+      });
+    } catch (error) {
+      console.error('Failed to mute all participants:', error);
+    } finally {
+      setIsBulkAction(false);
+    }
+  };
+
+  const handleRemoveParticipant = async (participantIdentity: string) => {
+    if (!room?.name) return;
+    try {
+      await fetch('/api/room/remove', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          roomName: room.name,
+          participantIdentity,
+        }),
+      });
+    } catch (error) {
+      console.error('Failed to remove participant:', error);
+    }
   };
 
   // Apply mute to audio tracks
@@ -97,7 +144,21 @@ export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
   return (
     <div className={styles.sidebarPanel}>
       <div className={styles.sidebarHeader}>
-        <h3>{alias} ({participants.length})</h3>
+        <div className={styles.sidebarHeaderText}>
+          <h3>{alias}</h3>
+          <span className={styles.sidebarHeaderMeta}>{participants.length} online</span>
+        </div>
+        <div className={styles.sidebarHeaderActions}>
+          <button
+            className={styles.sidebarHeaderButton}
+            type="button"
+            onClick={handleMuteAll}
+            disabled={isBulkAction}
+            title="Mute all microphones"
+          >
+            Mute all
+          </button>
+        </div>
       </div>
       <div className={styles.participantsList}>
         {participants.map((participant) => {
@@ -109,8 +170,8 @@ export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
           const handleRemoteMute = async (trackSource: Track.Source, muted: boolean) => {
             if (isLocal) return; // Don't mute self via API (let local controls handle it)
             try {
-              // Convert client Source to Server Enum (Camera=1, Mic=2)
-              const sourceEnum = trackSource === Track.Source.Camera ? 1 : 2;
+              const trackPublication = participant.getTrackPublication(trackSource);
+              const trackSid = trackPublication?.trackSid;
               
               await fetch('/api/room/mute', {
                 method: 'POST',
@@ -118,7 +179,8 @@ export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
                 body: JSON.stringify({
                   roomName: room?.name,
                   participantIdentity: participant.identity,
-                  trackSource: sourceEnum,
+                  trackSid: trackSid,
+                  trackSource: trackSource,
                   muted: muted,
                 }),
               });
@@ -169,6 +231,16 @@ export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
                 >
                   {isCameraEnabled ? <CameraIcon /> : <CameraOffIcon />}
                 </button>
+
+                {!isLocal && (
+                  <button
+                    className={`${styles.participantControl} ${styles.participantRemove}`}
+                    onClick={() => handleRemoveParticipant(participant.identity)}
+                    title="Remove participant"
+                  >
+                    <UserRemoveIcon />
+                  </button>
+                )}
               </div>
             </div>
           );

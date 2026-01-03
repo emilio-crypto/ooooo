@@ -63,15 +63,10 @@ export function CameraSettings() {
   }, [cameraTrack, backgroundType, virtualBackgroundImagePath]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+    <div className={roomStyles.settingsContainer}>
       {camTrackRef && (
         <VideoTrack
-          style={{
-            maxHeight: '280px',
-            objectFit: 'contain',
-            objectPosition: 'right',
-            transform: 'scaleX(-1)',
-          }}
+          className={roomStyles.videoPreview}
           trackRef={camTrackRef}
         />
       )}
@@ -83,16 +78,15 @@ export function CameraSettings() {
         </div>
       </section>
 
-      <div style={{ marginTop: '10px' }}>
-        <div style={{ marginBottom: '8px' }}>Background Effects</div>
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+      <div className={roomStyles.effectsSection}>
+        <div className={roomStyles.effectsTitle}>Background Effects</div>
+        <div className={roomStyles.effectsList}>
           <button
             onClick={() => selectBackground('none')}
             className="lk-button"
-            aria-pressed={backgroundType === 'none'}
+            aria-pressed={String(backgroundType === 'none')}
             style={{
               border: backgroundType === 'none' ? '2px solid #0090ff' : '1px solid #d1d1d1',
-              minWidth: '80px',
             }}
           >
             None
@@ -100,73 +94,33 @@ export function CameraSettings() {
 
           <button
             onClick={() => selectBackground('blur')}
-            className="lk-button"
-            aria-pressed={backgroundType === 'blur'}
+            className={`lk-button ${roomStyles.blurButton}`}
+            aria-pressed={String(backgroundType === 'blur')}
             style={{
               border: backgroundType === 'blur' ? '2px solid #0090ff' : '1px solid #d1d1d1',
-              minWidth: '80px',
-              backgroundColor: '#f0f0f0',
-              position: 'relative',
-              overflow: 'hidden',
-              height: '60px',
             }}
           >
-            <div
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                backgroundColor: '#e0e0e0',
-                filter: 'blur(8px)',
-                zIndex: 0,
-              }}
-            />
-            <span
-              style={{
-                position: 'relative',
-                zIndex: 1,
-                backgroundColor: 'rgba(0,0,0,0.6)',
-                padding: '2px 5px',
-                borderRadius: '4px',
-                fontSize: '12px',
-              }}
-            >
-              Blur
-            </span>
+            <div className={roomStyles.blurOverlay} />
+            <span className={roomStyles.effectLabel}>Blur</span>
           </button>
 
           {BACKGROUND_IMAGES.map((image) => (
             <button
               key={image.path.src}
               onClick={() => selectBackground('image', image.path.src)}
-              className="lk-button"
-              aria-pressed={
-                backgroundType === 'image' && virtualBackgroundImagePath === image.path.src
-              }
+              className={`lk-button ${roomStyles.imageButton}`}
+              aria-pressed={String(
+                backgroundType === 'image' && virtualBackgroundImagePath === image.path.src,
+              )}
               style={{
                 backgroundImage: `url(${image.path.src})`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-                width: '80px',
-                height: '60px',
                 border:
                   backgroundType === 'image' && virtualBackgroundImagePath === image.path.src
                     ? '2px solid #0090ff'
                     : '1px solid #d1d1d1',
               }}
             >
-              <span
-                style={{
-                  backgroundColor: 'rgba(0,0,0,0.6)',
-                  padding: '2px 5px',
-                  borderRadius: '4px',
-                  fontSize: '12px',
-                }}
-              >
-                {image.name}
-              </span>
+              <span className={roomStyles.effectLabel}>{image.name}</span>
             </button>
           ))}
         </div>

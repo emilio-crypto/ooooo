@@ -127,3 +127,16 @@ End log:
   - Added mute/unmute buttons to .
 - Tests: Manual verification of UI layout (partial).
 - Status: DONE
+
+Task ID: T-0007
+Title: Fix Vercel Build Error
+Status: DONE
+
+Start log:
+- Timestamp: Sun Jan  4 03:49:26 PST 2026
+- Plan: Fix image import error by using static paths.
+
+End log:
+- Timestamp: Sun Jan  4 03:49:26 PST 2026
+- Changed: Refactored CameraSettings.tsx.
+- Status: DONE

@@ -415,6 +415,116 @@
   min-height: 0;
 }
 
+.agentBody {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 0.75rem;
+  padding: 0.75rem 0.5rem 1rem;
+}
+
+.agentMessages {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-right: 0.25rem;
+}
+
+.agentMessage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.agentMessageUser {
+  align-self: flex-end;
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.3);
+}
+
+.agentMessageAssistant {
+  align-self: stretch;
+}
+
+.agentRole {
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.agentText {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #fff;
+  white-space: pre-wrap;
+}
+
+.agentError {
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.15);
+  color: #fca5a5;
+  font-size: 0.75rem;
+}
+
+.agentForm {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+
+.agentInput {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  color: #fff;
+  padding: 0.65rem 0.75rem;
+  font-size: 0.8rem;
+  min-height: 44px;
+  resize: vertical;
+}
+
+.agentInput:focus {
+  outline: none;
+  border-color: #22c55e;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.agentSendButton {
+  border: none;
+  border-radius: 12px;
+  padding: 0.65rem 1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  min-height: 44px;
+}
+
+.agentSendButton:hover {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  transform: translateY(-1px);
+}
+
+.agentSendButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
 .sidebarBody {
   flex: 1;
   overflow-y: auto;
@@ -628,4 +738,71 @@
 
 .cursorDefault {
   cursor: default;
+}
+
+/* Camera Settings Styles */
+.settingsContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.videoPreview {
+  max-height: 280px;
+  object-fit: contain;
+  object-position: right;
+  transform: scaleX(-1);
+}
+
+.effectsSection {
+  margin-top: 10px;
+}
+
+.effectsTitle {
+  margin-bottom: 8px;
+}
+
+.effectsList {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.effectButton {
+  min-width: 80px;
+}
+
+.blurButton {
+  min-width: 80px;
+  background-color: #f0f0f0;
+  position: relative;
+  overflow: hidden;
+  height: 60px;
+}
+
+.blurOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #e0e0e0;
+  filter: blur(8px);
+  z-index: 0;
+}
+
+.effectLabel {
+  position: relative;
+  z-index: 1;
+  background-color: rgba(0, 0, 0, 0.6);
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.imageButton {
+  background-size: cover;
+  background-position: center;
+  width: 80px;
+  height: 60px;
 }
