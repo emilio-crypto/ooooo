@@ -739,6 +739,15 @@
   background: rgba(239, 68, 68, 0.28);
 }
 
+.participantChat {
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
+}
+
+.participantChat:hover {
+  background: rgba(59, 130, 246, 0.28);
+}
+
 .controlMuted {
   background: rgba(239, 68, 68, 0.2);
   color: #ef4444;

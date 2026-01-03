@@ -103,7 +103,13 @@ const HandRaisedIcon = () => (
   </svg>
 );
 
-export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
+const ChatIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="14" height="14">
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10Z" />
+  </svg>
+);
+
+export function ParticipantsPanel({ alias = 'Trainor', onDirectMessage }: { alias?: string; onDirectMessage?: (participantIdentity: string, participantName: string) => void }) {
   const participants = useParticipants();
   const { localParticipant } = useLocalParticipant();
   const room = React.useContext(RoomContext);
@@ -366,6 +372,17 @@ export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
                       title="Remove participant"
                     >
                       <UserRemoveIcon />
+                    </button>
+                  )}
+
+                  {/* Direct Message */}
+                  {!isLocal && onDirectMessage && (
+                    <button
+                      className={`${styles.participantControl} ${styles.participantChat}`}
+                      onClick={() => onDirectMessage(participant.identity, fullName)}
+                      title={`Message ${fullName}`}
+                    >
+                      <ChatIcon />
                     </button>
                   )}
                 </div>
