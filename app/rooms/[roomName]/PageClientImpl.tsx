@@ -750,6 +750,42 @@ function VideoGrid() {
   const focusTrack = usePinnedTracks(layoutContext)?.[0];
   const focusTrackRef = focusTrack && isTrackReference(focusTrack) ? focusTrack : undefined;
   const focusTrackSid = focusTrackRef?.publication?.trackSid;
+  const autoPinnedSidRef = React.useRef<string | null>(null);
+
+  React.useEffect(() => {
+    const dispatch = layoutContext?.pin?.dispatch;
+    if (!dispatch) {
+      return;
+    }
+
+    const screenShareTracks = tracks
+      .filter(isTrackReference)
+      .filter((track) => track.source === Track.Source.ScreenShare && track.publication?.isSubscribed);
+    const currentPinnedSid = focusTrackRef?.publication?.trackSid ?? null;
+    const hasManualPin = currentPinnedSid && currentPinnedSid !== autoPinnedSidRef.current;
+
+    if (hasManualPin) {
+      autoPinnedSidRef.current = null;
+      return;
+    }
+
+    if (!currentPinnedSid && screenShareTracks.length > 0) {
+      const target = screenShareTracks[0];
+      autoPinnedSidRef.current = target.publication.trackSid ?? null;
+      dispatch({ msg: 'set_pin', trackReference: target });
+      return;
+    }
+
+    if (autoPinnedSidRef.current) {
+      const stillExists = screenShareTracks.some(
+        (track) => track.publication.trackSid === autoPinnedSidRef.current,
+      );
+      if (!stillExists) {
+        dispatch({ msg: 'clear_pin' });
+        autoPinnedSidRef.current = null;
+      }
+    }
+  }, [layoutContext, tracks, focusTrackRef]);
 
   // Filter to only show local participant camera and any screen shares
   // Remote participants are shown in the Trainor sidebar only
