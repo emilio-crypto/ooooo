@@ -40,6 +40,9 @@ import { useLowCPUOptimizer } from '@/lib/usePerfomanceOptimiser';
 const CONN_DETAILS_ENDPOINT =
   process.env.NEXT_PUBLIC_CONN_DETAILS_ENDPOINT ?? '/api/connection-details';
 
+// Configurable alias for the agent/participants tab - change this to rename
+const AGENT_ALIAS = 'Trainor';
+
 export function PageClientImpl(props: {
   roomName: string;
   region?: string;
@@ -261,7 +264,7 @@ function VideoConferenceComponent(props: {
                   className={`${roomStyles.sidebarTab} ${sidebarTab === 'trainor' ? roomStyles.sidebarTabActive : ''}`}
                   onClick={() => setSidebarTab('trainor')}
                 >
-                  Trainor
+                  {AGENT_ALIAS}
                 </button>
                 <button 
                   className={`${roomStyles.sidebarTab} ${sidebarTab === 'chat' ? roomStyles.sidebarTabActive : ''}`}
@@ -272,7 +275,7 @@ function VideoConferenceComponent(props: {
               </div>
               <div className={roomStyles.sidebarContent}>
                 {sidebarTab === 'trainor' ? (
-                  <ParticipantsPanel />
+                  <ParticipantsPanel alias={AGENT_ALIAS} />
                 ) : (
                   <ChatPanel />
                 )}
@@ -283,8 +286,16 @@ function VideoConferenceComponent(props: {
         
         {/* Custom control bar */}
         <SuccessClassControlBar 
-          onChatToggle={() => setSidebarTab(sidebarTab === 'chat' ? 'trainor' : 'chat')}
-          isChatOpen={sidebarTab === 'chat'}
+          onParticipantsToggle={() => {
+            if (sidebarCollapsed) setSidebarCollapsed(false);
+            setSidebarTab('trainor');
+          }}
+          onChatToggle={() => {
+            if (sidebarCollapsed) setSidebarCollapsed(false);
+            setSidebarTab('chat');
+          }}
+          isParticipantsOpen={!sidebarCollapsed && sidebarTab === 'trainor'}
+          isChatOpen={!sidebarCollapsed && sidebarTab === 'chat'}
         />
         
         <DebugMode />

@@ -36,14 +36,14 @@ const CameraOffIcon = () => (
   </svg>
 );
 
-export function ParticipantsPanel() {
+export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
   const participants = useParticipants();
   const { localParticipant } = useLocalParticipant();
 
   return (
     <div className={styles.sidebarPanel}>
       <div className={styles.sidebarHeader}>
-        <h3>Trainor ({participants.length})</h3>
+        <h3>{alias} ({participants.length})</h3>
       </div>
       <div className={styles.participantsList}>
         {participants.map((participant) => {
