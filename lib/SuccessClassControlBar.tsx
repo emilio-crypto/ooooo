@@ -92,6 +92,12 @@ const SpeakerOffIcon = () => (
   </svg>
 );
 
+const ChevronDownIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="10" height="10">
+    <polyline points="6 9 12 15 18 9" />
+  </svg>
+);
+
 const CaptionsIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -212,7 +218,11 @@ export function SuccessClassControlBar({
   const [shareAudioEnabled, setShareAudioEnabled] = React.useState(false);
   const [isAppMuted, setIsAppMuted] = React.useState(false);
   const [isHandRaised, setIsHandRaised] = React.useState(false);
+  const [audioDevices, setAudioDevices] = React.useState<MediaDeviceInfo[]>([]);
+  const [selectedAudioDevice, setSelectedAudioDevice] = React.useState<string>('');
+  const [isMicMenuOpen, setIsMicMenuOpen] = React.useState(false);
   const screenShareMenuRef = React.useRef<HTMLDivElement | null>(null);
+  const micMenuRef = React.useRef<HTMLDivElement | null>(null);
 
   // Sync state with actual track status
   React.useEffect(() => {
@@ -246,6 +256,57 @@ export function SuccessClassControlBar({
       localParticipant.off('attributesChanged', syncRaisedHand);
     };
   }, [localParticipant]);
+
+  // Enumerate audio input devices
+  React.useEffect(() => {
+    const getDevices = async () => {
+      try {
+        // Request permission first to get device labels
+        await navigator.mediaDevices.getUserMedia({ audio: true }).then(s => s.getTracks().forEach(t => t.stop()));
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const audioInputs = devices.filter(d => d.kind === 'audioinput');
+        setAudioDevices(audioInputs);
+        // Set default device if not already set
+        if (!selectedAudioDevice && audioInputs.length > 0) {
+          setSelectedAudioDevice(audioInputs[0].deviceId);
+        }
+      } catch (error) {
+        console.error('Failed to enumerate audio devices:', error);
+      }
+    };
+    getDevices();
+    navigator.mediaDevices.addEventListener('devicechange', getDevices);
+    return () => navigator.mediaDevices.removeEventListener('devicechange', getDevices);
+  }, [selectedAudioDevice]);
+
+  // Close mic menu on outside click
+  React.useEffect(() => {
+    if (!isMicMenuOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (micMenuRef.current && !micMenuRef.current.contains(event.target as Node)) {
+        setIsMicMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isMicMenuOpen]);
+
+  const switchAudioDevice = async (deviceId: string) => {
+    setSelectedAudioDevice(deviceId);
+    setIsMicMenuOpen(false);
+    if (localParticipant) {
+      try {
+        await localParticipant.setMicrophoneEnabled(false);
+        await room.switchActiveDevice('audioinput', deviceId);
+        await localParticipant.setMicrophoneEnabled(true);
+        const device = audioDevices.find(d => d.deviceId === deviceId);
+        toast.success(`Switched to ${device?.label || 'new microphone'}`);
+      } catch (error) {
+        console.error('Failed to switch audio device:', error);
+        toast.error('Failed to switch microphone');
+      }
+    }
+  };
 
   const applyAppMute = React.useCallback(
     (elements: HTMLMediaElement[]) => {
@@ -415,14 +476,40 @@ export function SuccessClassControlBar({
 
   return (
     <div className={`${styles.controlBar} ${isSidebarOpen ? styles.controlBarShifted : ''}`}>
-      {/* Microphone */}
-      <button
-        className={`${styles.controlButton} ${isMicEnabled ? styles.controlButtonActive : styles.controlButtonMuted}`}
-        onClick={toggleMicrophone}
-        title={isMicEnabled ? 'Mute microphone' : 'Unmute microphone'}
-      >
-        {isMicEnabled ? <MicIcon /> : <MicOffIcon />}
-      </button>
+      {/* Microphone with Device Selector */}
+      <div className={styles.screenShareWrapper} ref={micMenuRef}>
+        <button
+          className={`${styles.controlButton} ${isMicEnabled ? styles.controlButtonActive : styles.controlButtonMuted}`}
+          onClick={toggleMicrophone}
+          title={isMicEnabled ? 'Mute microphone' : 'Unmute microphone'}
+        >
+          {isMicEnabled ? <MicIcon /> : <MicOffIcon />}
+        </button>
+        <button
+          className={styles.deviceSelectorTrigger}
+          onClick={() => setIsMicMenuOpen((prev) => !prev)}
+          title="Select microphone"
+          aria-expanded={isMicMenuOpen}
+          aria-haspopup="listbox"
+        >
+          <ChevronDownIcon />
+        </button>
+        {isMicMenuOpen && audioDevices.length > 0 && (
+          <div className={styles.deviceMenu} role="listbox" aria-label="Select Microphone">
+            {audioDevices.map((device) => (
+              <button
+                key={device.deviceId}
+                className={`${styles.deviceOption} ${selectedAudioDevice === device.deviceId ? styles.deviceOptionActive : ''}`}
+                onClick={() => switchAudioDevice(device.deviceId)}
+                role="option"
+                aria-selected={selectedAudioDevice === device.deviceId}
+              >
+                {device.label || `Microphone ${audioDevices.indexOf(device) + 1}`}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Camera */}
       <button

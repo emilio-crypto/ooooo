@@ -690,22 +690,18 @@ function SettingsPanel() {
 
 function ToolsPanel() {
   const [googleAuthUrl, setGoogleAuthUrl] = React.useState('');
-  const googleClientId =
-    process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ??
-    '316842561818-m7fngji18vj21amr29j2va33fmn96b95.apps.googleusercontent.com';
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
   React.useEffect(() => {
-    if (!googleClientId || typeof window === 'undefined') {
+    if (!supabaseUrl || typeof window === 'undefined') {
       return;
     }
-    const authUrl = new URL('https://accounts.google.com/o/oauth2/auth');
-    authUrl.searchParams.set('client_id', googleClientId);
-    authUrl.searchParams.set('redirect_uri', `${window.location.origin}/integrations/google`);
-    authUrl.searchParams.set('response_type', 'code');
-    authUrl.searchParams.set('access_type', 'offline');
-    authUrl.searchParams.set('prompt', 'consent');
+    const authBase = supabaseUrl.endsWith('/') ? supabaseUrl : `${supabaseUrl}/`;
+    const authUrl = new URL('auth/v1/authorize', authBase);
+    authUrl.searchParams.set('provider', 'google');
+    authUrl.searchParams.set('redirect_to', `${window.location.origin}/integrations/google`);
     authUrl.searchParams.set(
-      'scope',
+      'scopes',
       [
         'openid',
         'email',
@@ -715,7 +711,7 @@ function ToolsPanel() {
       ].join(' '),
     );
     setGoogleAuthUrl(authUrl.toString());
-  }, [googleClientId]);
+  }, [supabaseUrl]);
 
   return (
     <div className={roomStyles.sidebarPanel}>
@@ -763,7 +759,7 @@ function ToolsPanel() {
               Calendar, Drive, and Meet integrations via OAuth.
             </span>
             <span className={roomStyles.integrationNote}>
-              Server-side token exchange required (store `GOOGLE_CLIENT_SECRET` in env).
+              Configure the Google provider in Supabase Auth before connecting.
             </span>
           </div>
           {googleAuthUrl ? (
@@ -772,7 +768,7 @@ function ToolsPanel() {
             </a>
           ) : (
             <button className={roomStyles.sidebarCardButton} type="button" disabled>
-              Missing client ID
+              Missing Supabase URL
             </button>
           )}
         </div>

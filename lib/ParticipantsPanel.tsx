@@ -9,6 +9,8 @@ import {
   useLayoutContext,
   usePinnedTracks,
   isTrackReference,
+  ParticipantTile,
+  type TrackReferenceOrPlaceholder,
   type TrackReference,
 } from '@livekit/components-react';
 import { Track } from 'livekit-client';
@@ -106,6 +108,7 @@ export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
   const { localParticipant } = useLocalParticipant();
   const room = React.useContext(RoomContext);
   const layoutContext = useLayoutContext();
+  const [showVideoList, setShowVideoList] = React.useState(false);
   const tracks = useTracks(
     [
       { source: Track.Source.Camera, withPlaceholder: false },
@@ -113,6 +116,10 @@ export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
     ],
     { onlySubscribed: false },
   );
+  const cameraTracks = useTracks(
+    [{ source: Track.Source.Camera, withPlaceholder: true }],
+    { onlySubscribed: false },
+  ) as TrackReferenceOrPlaceholder[];
   const pinnedTrack = usePinnedTracks(layoutContext)?.[0];
   
   // Track muted audio for remote participants (local mute)
@@ -203,6 +210,15 @@ export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
         </div>
         <div className={styles.sidebarHeaderActions}>
           <button
+            className={`${styles.sidebarHeaderButton} ${showVideoList ? styles.sidebarHeaderButtonActive : ''}`}
+            type="button"
+            onClick={() => setShowVideoList((prev) => !prev)}
+            title={showVideoList ? 'Show participant list' : 'Show video list'}
+            aria-pressed={showVideoList}
+          >
+            Video list
+          </button>
+          <button
             className={styles.sidebarHeaderButton}
             type="button"
             onClick={handleMuteAll}
@@ -213,136 +229,151 @@ export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
           </button>
         </div>
       </div>
-      <div className={styles.participantsList}>
-        {participants.map((participant) => {
-          const isLocal = participant.identity === localParticipant?.identity;
-          const isMicEnabled = participant.isMicrophoneEnabled;
-          const isCameraEnabled = participant.isCameraEnabled;
-          const isAudioMuted = mutedParticipants.has(participant.identity);
-          const isHandRaised = participant.attributes?.handRaised === 'true';
-          const fullName = (participant.name || participant.identity || 'Guest').trim() || 'Guest';
-          const shortName = fullName.slice(0, 7);
-          const cameraTrack = trackReferences.find(
-            (track) =>
-              track.participant.identity === participant.identity &&
-              track.source === Track.Source.Camera,
-          );
-          const screenTrack = trackReferences.find(
-            (track) =>
-              track.participant.identity === participant.identity &&
-              track.source === Track.Source.ScreenShare,
-          );
-          const pinTarget = screenTrack ?? cameraTrack;
-          const pinnedTrackSid = isTrackReference(pinnedTrack)
-            ? pinnedTrack.publication?.trackSid
-            : undefined;
-          const isPinned = pinTarget?.publication?.trackSid === pinnedTrackSid;
-          
-          const handleRemoteMute = async (trackSource: Track.Source, muted: boolean) => {
-            if (isLocal) return; // Don't mute self via API (let local controls handle it)
-            try {
-              const trackPublication = participant.getTrackPublication(trackSource);
-              const trackSid = trackPublication?.trackSid;
-              
-              await fetch('/api/room/mute', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  roomName: room?.name,
-                  participantIdentity: participant.identity,
-                  trackSid: trackSid,
-                  trackSource: trackSource,
-                  muted: muted,
-                }),
-              });
-            } catch (error) {
-              console.error('Failed to toggle mute:', error);
-            }
-          };
+      {showVideoList ? (
+        <div className={styles.participantVideoList}>
+          {cameraTracks.map((trackRef) => {
+            const identity = trackRef.participant?.identity ?? trackRef.participant?.sid ?? 'unknown';
+            return (
+              <ParticipantTile
+                key={identity}
+                trackRef={trackRef}
+                className={styles.participantVideoItem}
+              />
+            );
+          })}
+        </div>
+      ) : (
+        <div className={styles.participantsList}>
+          {participants.map((participant) => {
+            const isLocal = participant.identity === localParticipant?.identity;
+            const isMicEnabled = participant.isMicrophoneEnabled;
+            const isCameraEnabled = participant.isCameraEnabled;
+            const isAudioMuted = mutedParticipants.has(participant.identity);
+            const isHandRaised = participant.attributes?.handRaised === 'true';
+            const fullName = (participant.name || participant.identity || 'Guest').trim() || 'Guest';
+            const shortName = fullName.slice(0, 7);
+            const cameraTrack = trackReferences.find(
+              (track) =>
+                track.participant.identity === participant.identity &&
+                track.source === Track.Source.Camera,
+            );
+            const screenTrack = trackReferences.find(
+              (track) =>
+                track.participant.identity === participant.identity &&
+                track.source === Track.Source.ScreenShare,
+            );
+            const pinTarget = screenTrack ?? cameraTrack;
+            const pinnedTrackSid = isTrackReference(pinnedTrack)
+              ? pinnedTrack.publication?.trackSid
+              : undefined;
+            const isPinned = pinTarget?.publication?.trackSid === pinnedTrackSid;
+            
+            const handleRemoteMute = async (trackSource: Track.Source, muted: boolean) => {
+              if (isLocal) return; // Don't mute self via API (let local controls handle it)
+              try {
+                const trackPublication = participant.getTrackPublication(trackSource);
+                const trackSid = trackPublication?.trackSid;
+                
+                await fetch('/api/room/mute', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    roomName: room?.name,
+                    participantIdentity: participant.identity,
+                    trackSid: trackSid,
+                    trackSource: trackSource,
+                    muted: muted,
+                  }),
+                });
+              } catch (error) {
+                console.error('Failed to toggle mute:', error);
+              }
+            };
 
-          return (
-            <div key={participant.identity} className={styles.participantItem}>
-              <div className={styles.participantAvatar}>
-                {(participant.name || participant.identity).charAt(0).toUpperCase()}
-              </div>
-              <div className={styles.participantInfo}>
-                <div className={styles.participantNameRow}>
-                  <span className={styles.participantName} title={fullName}>
-                    {shortName}
-                    {isLocal && <span className={styles.youBadge}> (You)</span>}
-                  </span>
-                  {isHandRaised && (
-                    <span className={styles.handRaisedBadge} title="Hand raised">
-                      <HandRaisedIcon />
+            return (
+              <div key={participant.identity} className={styles.participantItem}>
+                <div className={styles.participantAvatar}>
+                  {(participant.name || participant.identity).charAt(0).toUpperCase()}
+                </div>
+                <div className={styles.participantInfo}>
+                  <div className={styles.participantNameRow}>
+                    <span className={styles.participantName} title={fullName}>
+                      {shortName}
+                      {isLocal && <span className={styles.youBadge}> (You)</span>}
                     </span>
+                    {isHandRaised && (
+                      <span className={styles.handRaisedBadge} title="Hand raised">
+                        <HandRaisedIcon />
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className={styles.participantControls}>
+                  {pinTarget && (
+                    <button
+                      className={`${styles.participantControl} ${isPinned ? styles.controlButtonActive : ''}`}
+                      onClick={() => {
+                        if (!layoutContext?.pin?.dispatch) {
+                          return;
+                        }
+                        if (isPinned) {
+                          layoutContext.pin.dispatch({ msg: 'clear_pin' });
+                        } else {
+                          layoutContext.pin.dispatch({ msg: 'set_pin', trackReference: pinTarget });
+                        }
+                      }}
+                      title={isPinned ? 'Unpin from stage' : 'Pin to stage'}
+                    >
+                      {isPinned ? <PinOffIcon /> : <PinIcon />}
+                    </button>
+                  )}
+
+                  {/* Mute/Unmute audio (for remote participants) - LOCAL VOLUME */}
+                  {!isLocal && (
+                    <button
+                      className={`${styles.participantControl} ${isAudioMuted ? styles.controlMuted : ''}`}
+                      onClick={() => toggleParticipantMute(participant.identity)}
+                      title={isAudioMuted ? 'Unmute audio locally' : 'Mute audio locally'}
+                    >
+                      {isAudioMuted ? <VolumeOffIcon /> : <VolumeIcon />}
+                    </button>
+                  )}
+                  
+                  {/* Host Controls: Remote Mic Toggle */}
+                  <button
+                    className={`${styles.participantControl} ${isMicEnabled ? styles.statusOn : styles.statusOff} ${isLocal ? styles.cursorDefault : styles.cursorPointer}`}
+                    disabled={isLocal} // Optional: allow muting self via API? Better to use standard controls.
+                    onClick={() => !isLocal && handleRemoteMute(Track.Source.Microphone, isMicEnabled)}
+                    title={isLocal ? 'Your Microphone' : (isMicEnabled ? 'Mute Participant' : 'Unmute Participant')}
+                  >
+                    {isMicEnabled ? <MicIcon /> : <MicOffIcon />}
+                  </button>
+
+                  {/* Host Controls: Remote Camera Toggle */}
+                  <button
+                    className={`${styles.participantControl} ${isCameraEnabled ? styles.statusOn : styles.statusOff} ${isLocal ? styles.cursorDefault : styles.cursorPointer}`}
+                    disabled={isLocal}
+                    onClick={() => !isLocal && handleRemoteMute(Track.Source.Camera, isCameraEnabled)}
+                    title={isLocal ? 'Your Camera' : (isCameraEnabled ? 'Disable Camera' : 'Enable Camera')}
+                  >
+                    {isCameraEnabled ? <CameraIcon /> : <CameraOffIcon />}
+                  </button>
+
+                  {!isLocal && (
+                    <button
+                      className={`${styles.participantControl} ${styles.participantRemove}`}
+                      onClick={() => handleRemoveParticipant(participant.identity)}
+                      title="Remove participant"
+                    >
+                      <UserRemoveIcon />
+                    </button>
                   )}
                 </div>
               </div>
-              <div className={styles.participantControls}>
-                {pinTarget && (
-                  <button
-                    className={`${styles.participantControl} ${isPinned ? styles.controlButtonActive : ''}`}
-                    onClick={() => {
-                      if (!layoutContext?.pin?.dispatch) {
-                        return;
-                      }
-                      if (isPinned) {
-                        layoutContext.pin.dispatch({ msg: 'clear_pin' });
-                      } else {
-                        layoutContext.pin.dispatch({ msg: 'set_pin', trackReference: pinTarget });
-                      }
-                    }}
-                    title={isPinned ? 'Unpin from stage' : 'Pin to stage'}
-                  >
-                    {isPinned ? <PinOffIcon /> : <PinIcon />}
-                  </button>
-                )}
-
-                {/* Mute/Unmute audio (for remote participants) - LOCAL VOLUME */}
-                {!isLocal && (
-                  <button
-                    className={`${styles.participantControl} ${isAudioMuted ? styles.controlMuted : ''}`}
-                    onClick={() => toggleParticipantMute(participant.identity)}
-                    title={isAudioMuted ? 'Unmute audio locally' : 'Mute audio locally'}
-                  >
-                    {isAudioMuted ? <VolumeOffIcon /> : <VolumeIcon />}
-                  </button>
-                )}
-                
-                {/* Host Controls: Remote Mic Toggle */}
-                <button
-                  className={`${styles.participantControl} ${isMicEnabled ? styles.statusOn : styles.statusOff} ${isLocal ? styles.cursorDefault : styles.cursorPointer}`}
-                  disabled={isLocal} // Optional: allow muting self via API? Better to use standard controls.
-                  onClick={() => !isLocal && handleRemoteMute(Track.Source.Microphone, isMicEnabled)}
-                  title={isLocal ? 'Your Microphone' : (isMicEnabled ? 'Mute Participant' : 'Unmute Participant')}
-                >
-                  {isMicEnabled ? <MicIcon /> : <MicOffIcon />}
-                </button>
-
-                {/* Host Controls: Remote Camera Toggle */}
-                <button
-                  className={`${styles.participantControl} ${isCameraEnabled ? styles.statusOn : styles.statusOff} ${isLocal ? styles.cursorDefault : styles.cursorPointer}`}
-                  disabled={isLocal}
-                  onClick={() => !isLocal && handleRemoteMute(Track.Source.Camera, isCameraEnabled)}
-                  title={isLocal ? 'Your Camera' : (isCameraEnabled ? 'Disable Camera' : 'Enable Camera')}
-                >
-                  {isCameraEnabled ? <CameraIcon /> : <CameraOffIcon />}
-                </button>
-
-                {!isLocal && (
-                  <button
-                    className={`${styles.participantControl} ${styles.participantRemove}`}
-                    onClick={() => handleRemoveParticipant(participant.identity)}
-                    title="Remove participant"
-                  >
-                    <UserRemoveIcon />
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

@@ -85,7 +85,9 @@
   background: rgba(255, 255, 255, 0.06);
   color: #fff;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.15s ease, border-color 0.15s ease;
+  transform-origin: center 80%;
+  will-change: transform;
 }
 
 /* Mobile responsive buttons */
@@ -105,16 +107,32 @@
 .controlButton:hover {
   background: rgba(255, 255, 255, 0.14);
   border-color: rgba(255, 255, 255, 0.2);
-  transform: translateY(-2px);
+  transform: translateY(-4px) scale(1.08);
 }
 
 .controlButton:active {
-  transform: translateY(0);
+  transform: translateY(-1px) scale(1.02);
 }
 
 .controlButton svg {
   width: 20px;
   height: 20px;
+}
+
+@media (hover: hover) {
+  .controlBar:hover .controlButton {
+    transform: translateY(0) scale(1);
+  }
+
+  .controlBar .controlButton:hover {
+    transform: translateY(-6px) scale(1.15);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+  }
+
+  .controlBar .controlButton:hover svg {
+    transform: scale(1.05);
+    transition: transform 0.2s ease;
+  }
 }
 
 .screenShareWrapper {
@@ -135,6 +153,79 @@
   border: 1px solid var(--sc-border, rgba(255, 255, 255, 0.1));
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
   z-index: 140;
+}
+
+/* Device Selector (Mic dropdown) */
+.deviceSelectorTrigger {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  z-index: 5;
+}
+
+.deviceSelectorTrigger:hover {
+  background: rgba(255, 255, 255, 0.35);
+  transform: scale(1.1);
+}
+
+.deviceMenu {
+  position: absolute;
+  bottom: 54px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 220px;
+  max-width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  border-radius: 12px;
+  background: rgba(18, 18, 20, 0.96);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--sc-border, rgba(255, 255, 255, 0.1));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  z-index: 140;
+}
+
+.deviceOption {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.deviceOption:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.deviceOptionActive {
+  background: rgba(34, 197, 94, 0.2);
+  border-color: rgba(34, 197, 94, 0.4);
+  color: #22c55e;
 }
 
 .screenShareOption {
@@ -491,6 +582,15 @@
   background: rgba(255, 255, 255, 0.12);
 }
 
+.sidebarHeaderButtonActive {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.4), rgba(22, 163, 74, 0.6));
+  border-color: rgba(34, 197, 94, 0.45);
+}
+
+.sidebarHeaderButtonActive:hover {
+  background: linear-gradient(135deg, rgba(22, 163, 74, 0.55), rgba(21, 128, 61, 0.75));
+}
+
 .sidebarHeaderButton:disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -511,6 +611,24 @@
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
+}
+
+.participantVideoList {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.participantVideoItem {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--sc-border);
+  background: rgba(8, 8, 10, 0.6);
 }
 
 .participantItem {
@@ -1000,6 +1118,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  width: 100%;
 }
 
 .chatWrapper :global(.lk-chat-header) {
@@ -1078,6 +1197,7 @@
   gap: 0.6rem;
   align-items: center;
   flex-shrink: 0;
+  width: 100%;
 }
 
 .chatWrapper :global(.lk-chat-form-input) {
