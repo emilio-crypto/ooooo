@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useLocalParticipant, useRoomContext } from '@livekit/components-react';
-import { Track, type ScreenShareCaptureOptions } from 'livekit-client';
+import { Track, type ScreenShareCaptureOptions, type AudioCaptureOptions } from 'livekit-client';
 import toast from 'react-hot-toast';
 import styles from '../styles/SuccessClass.module.css';
 
@@ -180,6 +180,7 @@ interface SuccessClassControlBarProps {
   onSettingsToggle?: () => void;
   onBroadcastToggle?: () => void;
   onToolsToggle?: () => void;
+  audioCaptureOptions?: AudioCaptureOptions;
   isChatOpen?: boolean;
   isParticipantsOpen?: boolean;
   isAgentOpen?: boolean;
@@ -199,6 +200,7 @@ export function SuccessClassControlBar({
   onSettingsToggle,
   onBroadcastToggle,
   onToolsToggle,
+  audioCaptureOptions,
   isChatOpen,
   isParticipantsOpen,
   isAgentOpen,
@@ -320,7 +322,11 @@ export function SuccessClassControlBar({
       try {
         await localParticipant.setMicrophoneEnabled(false);
         await room.switchActiveDevice('audioinput', deviceId);
-        await localParticipant.setMicrophoneEnabled(true);
+        const captureOptions = {
+          ...(audioCaptureOptions ?? {}),
+          deviceId,
+        };
+        await localParticipant.setMicrophoneEnabled(true, captureOptions);
         const device = audioDevices.find(d => d.deviceId === deviceId);
         toast.success(`Switched to ${device?.label || 'new microphone'}`);
       } catch (error) {
@@ -407,7 +413,13 @@ export function SuccessClassControlBar({
   const toggleMicrophone = async () => {
     if (localParticipant) {
       const enabled = !isMicEnabled;
-      await localParticipant.setMicrophoneEnabled(enabled);
+      const captureOptions = enabled
+        ? {
+            ...(audioCaptureOptions ?? {}),
+            deviceId: room.getActiveDevice('audioinput') ?? audioCaptureOptions?.deviceId,
+          }
+        : undefined;
+      await localParticipant.setMicrophoneEnabled(enabled, captureOptions);
       setIsMicEnabled(enabled);
     }
   };

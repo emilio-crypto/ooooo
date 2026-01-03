@@ -41,6 +41,8 @@ import {
   RoomEvent,
   TrackPublishDefaults,
   VideoCaptureOptions,
+  AudioCaptureOptions,
+  ConnectionState,
   Track,
 } from 'livekit-client';
 import { useRouter, useParams } from 'next/navigation';
@@ -185,6 +187,11 @@ function VideoConferenceComponent(props: {
   const [captionLanguage, setCaptionLanguage] = React.useState('auto');
   const [captionAudioSource, setCaptionAudioSource] = React.useState<'auto' | 'microphone' | 'screen'>('auto');
   const [transcriptSegments, setTranscriptSegments] = React.useState<TranscriptSegment[]>([]);
+  const [voiceFocusEnabled, setVoiceFocusEnabled] = React.useState(true);
+  const [vadEnabled, setVadEnabled] = React.useState(true);
+  const [noiseSuppressionEnabled, setNoiseSuppressionEnabled] = React.useState(true);
+  const [echoCancellationEnabled, setEchoCancellationEnabled] = React.useState(true);
+  const [autoGainEnabled, setAutoGainEnabled] = React.useState(true);
   const layoutContext = useCreateLayoutContext();
 
   const roomOptions = React.useMemo((): RoomOptions => {
@@ -218,6 +225,25 @@ function VideoConferenceComponent(props: {
   }, [e2eeEnabled, keyProvider, worker, props.userChoices, props.options.hq, props.options.codec]);
 
   const room = React.useMemo(() => new Room(roomOptions), [roomOptions]);
+  const audioCaptureOptions = React.useMemo<AudioCaptureOptions>(() => {
+    const activeDeviceId = room.getActiveDevice('audioinput') ?? props.userChoices.audioDeviceId ?? undefined;
+    return {
+      deviceId: activeDeviceId,
+      channelCount: 1,
+      sampleRate: 48000,
+      autoGainControl: autoGainEnabled,
+      echoCancellation: echoCancellationEnabled,
+      noiseSuppression: noiseSuppressionEnabled,
+      voiceIsolation: voiceFocusEnabled ? true : undefined,
+    };
+  }, [
+    room,
+    props.userChoices.audioDeviceId,
+    autoGainEnabled,
+    echoCancellationEnabled,
+    noiseSuppressionEnabled,
+    voiceFocusEnabled,
+  ]);
 
   React.useEffect(() => {
     if (e2eeEnabled) {
@@ -284,7 +310,7 @@ function VideoConferenceComponent(props: {
         });
       }
       if (props.userChoices.audioEnabled) {
-        room.localParticipant.setMicrophoneEnabled(true).catch((error) => {
+        room.localParticipant.setMicrophoneEnabled(true, audioCaptureOptions).catch((error) => {
           handleError(error);
         });
       }
@@ -303,9 +329,22 @@ function VideoConferenceComponent(props: {
     handleOnLeave,
     handleEncryptionError,
     handleError,
+    audioCaptureOptions,
   ]);
 
   const lowPowerMode = useLowCPUOptimizer(room);
+
+  React.useEffect(() => {
+    if (room.state !== ConnectionState.Connected) {
+      return;
+    }
+    if (!room.localParticipant.isMicrophoneEnabled) {
+      return;
+    }
+    room.localParticipant.setMicrophoneEnabled(true, audioCaptureOptions).catch((error) => {
+      console.warn('Failed to apply audio processing settings', error);
+    });
+  }, [room, audioCaptureOptions]);
 
   React.useEffect(() => {
     if (lowPowerMode) {
@@ -379,7 +418,20 @@ function VideoConferenceComponent(props: {
           />
         );
       case 'settings':
-        return <SettingsPanel />;
+        return (
+          <SettingsPanel
+            voiceFocusEnabled={voiceFocusEnabled}
+            onVoiceFocusChange={setVoiceFocusEnabled}
+            vadEnabled={vadEnabled}
+            onVadChange={setVadEnabled}
+            noiseSuppressionEnabled={noiseSuppressionEnabled}
+            onNoiseSuppressionChange={setNoiseSuppressionEnabled}
+            echoCancellationEnabled={echoCancellationEnabled}
+            onEchoCancellationChange={setEchoCancellationEnabled}
+            autoGainEnabled={autoGainEnabled}
+            onAutoGainChange={setAutoGainEnabled}
+          />
+        );
       case 'translator':
         return <TranslatorPanel />;
       case 'tools':
@@ -405,6 +457,7 @@ function VideoConferenceComponent(props: {
             <LiveCaptions 
               room={room} 
               enabled={captionsEnabled} 
+              vadEnabled={vadEnabled}
               broadcastEnabled={isBroadcasting}
               engine={captionEngine}
               language={captionLanguage}
@@ -446,6 +499,7 @@ function VideoConferenceComponent(props: {
             isSettingsOpen={!sidebarCollapsed && activeSidebarPanel === 'settings'}
             isToolsOpen={!sidebarCollapsed && activeSidebarPanel === 'tools'}
             isBroadcasting={isBroadcasting}
+            audioCaptureOptions={audioCaptureOptions}
           />
           
           <DebugMode />
@@ -605,8 +659,29 @@ function CaptionsPanel({
   );
 }
 
-function SettingsPanel() {
-  const [noiseSuppression, setNoiseSuppression] = React.useState(true);
+function SettingsPanel({
+  voiceFocusEnabled,
+  onVoiceFocusChange,
+  vadEnabled,
+  onVadChange,
+  noiseSuppressionEnabled,
+  onNoiseSuppressionChange,
+  echoCancellationEnabled,
+  onEchoCancellationChange,
+  autoGainEnabled,
+  onAutoGainChange,
+}: {
+  voiceFocusEnabled: boolean;
+  onVoiceFocusChange: (enabled: boolean) => void;
+  vadEnabled: boolean;
+  onVadChange: (enabled: boolean) => void;
+  noiseSuppressionEnabled: boolean;
+  onNoiseSuppressionChange: (enabled: boolean) => void;
+  echoCancellationEnabled: boolean;
+  onEchoCancellationChange: (enabled: boolean) => void;
+  autoGainEnabled: boolean;
+  onAutoGainChange: (enabled: boolean) => void;
+}) {
   const [mirrorSelfView, setMirrorSelfView] = React.useState(true);
   const [videoQuality, setVideoQuality] = React.useState('high');
 
@@ -618,15 +693,83 @@ function SettingsPanel() {
       <div className={roomStyles.sidebarBody}>
         <div className={roomStyles.sidebarCard}>
           <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Voice focus</span>
+            <span className={roomStyles.sidebarCardHint}>Use browser voice isolation when available.</span>
+          </div>
+          <label className={roomStyles.sidebarSwitch}>
+            <input
+              type="checkbox"
+              checked={voiceFocusEnabled}
+              onChange={(event) => onVoiceFocusChange(event.target.checked)}
+              aria-label="Voice focus"
+            />
+            <span className={roomStyles.sidebarSwitchTrack}>
+              <span className={roomStyles.sidebarSwitchThumb} />
+            </span>
+          </label>
+        </div>
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
             <span className={roomStyles.sidebarCardLabel}>Noise suppression</span>
             <span className={roomStyles.sidebarCardHint}>Reduce background noise.</span>
           </div>
           <label className={roomStyles.sidebarSwitch}>
             <input
               type="checkbox"
-              checked={noiseSuppression}
-              onChange={(event) => setNoiseSuppression(event.target.checked)}
+              checked={noiseSuppressionEnabled}
+              onChange={(event) => onNoiseSuppressionChange(event.target.checked)}
               aria-label="Noise suppression"
+            />
+            <span className={roomStyles.sidebarSwitchTrack}>
+              <span className={roomStyles.sidebarSwitchThumb} />
+            </span>
+          </label>
+        </div>
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Echo cancellation</span>
+            <span className={roomStyles.sidebarCardHint}>Reduce speaker feedback loops.</span>
+          </div>
+          <label className={roomStyles.sidebarSwitch}>
+            <input
+              type="checkbox"
+              checked={echoCancellationEnabled}
+              onChange={(event) => onEchoCancellationChange(event.target.checked)}
+              aria-label="Echo cancellation"
+            />
+            <span className={roomStyles.sidebarSwitchTrack}>
+              <span className={roomStyles.sidebarSwitchThumb} />
+            </span>
+          </label>
+        </div>
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Auto gain</span>
+            <span className={roomStyles.sidebarCardHint}>Normalize microphone volume.</span>
+          </div>
+          <label className={roomStyles.sidebarSwitch}>
+            <input
+              type="checkbox"
+              checked={autoGainEnabled}
+              onChange={(event) => onAutoGainChange(event.target.checked)}
+              aria-label="Auto gain control"
+            />
+            <span className={roomStyles.sidebarSwitchTrack}>
+              <span className={roomStyles.sidebarSwitchThumb} />
+            </span>
+          </label>
+        </div>
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Voice activity detection</span>
+            <span className={roomStyles.sidebarCardHint}>Gate silence for captions.</span>
+          </div>
+          <label className={roomStyles.sidebarSwitch}>
+            <input
+              type="checkbox"
+              checked={vadEnabled}
+              onChange={(event) => onVadChange(event.target.checked)}
+              aria-label="Voice activity detection"
             />
             <span className={roomStyles.sidebarSwitchTrack}>
               <span className={roomStyles.sidebarSwitchThumb} />

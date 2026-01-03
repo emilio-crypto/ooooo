@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { LocalAudioTrack, Room, RoomEvent, Track } from 'livekit-client';
+import { LocalAudioTrack, Room, RoomEvent, Track, createAudioAnalyser } from 'livekit-client';
 import styles from '@/styles/SuccessClass.module.css';
 
 export type TranscriptSegment = {
@@ -15,6 +15,7 @@ export type TranscriptSegment = {
 type LiveCaptionsProps = {
   room?: Room;
   enabled: boolean;
+  vadEnabled: boolean;
   broadcastEnabled: boolean;
   engine: 'deepgram' | 'webspeech';
   language: string;
@@ -34,6 +35,7 @@ declare global {
 export function LiveCaptions({
   room,
   enabled,
+  vadEnabled,
   broadcastEnabled,
   engine,
   language,
@@ -58,13 +60,21 @@ export function LiveCaptions({
   const audioSourceRef = React.useRef(audioSource);
   const inFlightRef = React.useRef(false);
   const fallbackTriggeredRef = React.useRef(false);
+  const vadEnabledRef = React.useRef(vadEnabled);
+  const vadLastVoiceAtRef = React.useRef(0);
+  const vadLoopRef = React.useRef<number | null>(null);
+  const vadAnalyserRef = React.useRef<ReturnType<typeof createAudioAnalyser> | null>(null);
+
+  const VAD_THRESHOLD = 0.02;
+  const VAD_HANGOVER_MS = 700;
 
   // Sync refs
   React.useEffect(() => {
     enabledRef.current = captureEnabled;
     engineRef.current = engine;
     audioSourceRef.current = audioSource;
-  }, [captureEnabled, engine, audioSource]);
+    vadEnabledRef.current = vadEnabled;
+  }, [captureEnabled, engine, audioSource, vadEnabled]);
 
   React.useEffect(() => {
     if (!enabled) {
@@ -100,6 +110,59 @@ export function LiveCaptions({
     },
     [onEngineFallback],
   );
+
+  const cleanupVAD = React.useCallback(async () => {
+    if (vadLoopRef.current) {
+      cancelAnimationFrame(vadLoopRef.current);
+      vadLoopRef.current = null;
+    }
+    if (vadAnalyserRef.current) {
+      try {
+        await vadAnalyserRef.current.cleanup();
+      } catch (error) {
+        console.warn('Failed to cleanup VAD analyser', error);
+      }
+      vadAnalyserRef.current = null;
+    }
+  }, []);
+
+  const startVAD = React.useCallback(
+    async (track?: LocalAudioTrack) => {
+      if (!vadEnabledRef.current || !track) {
+        await cleanupVAD();
+        return;
+      }
+      await cleanupVAD();
+      try {
+        vadAnalyserRef.current = createAudioAnalyser(track, {
+          fftSize: 512,
+          smoothingTimeConstant: 0.85,
+          minDecibels: -90,
+          maxDecibels: -30,
+        });
+        const tick = () => {
+          if (!vadAnalyserRef.current) {
+            return;
+          }
+          const volume = vadAnalyserRef.current.calculateVolume();
+          if (volume > VAD_THRESHOLD) {
+            vadLastVoiceAtRef.current = Date.now();
+          }
+          vadLoopRef.current = requestAnimationFrame(tick);
+        };
+        tick();
+      } catch (error) {
+        console.warn('VAD setup failed', error);
+      }
+    },
+    [cleanupVAD],
+  );
+
+  React.useEffect(() => {
+    if (!vadEnabled) {
+      cleanupVAD();
+    }
+  }, [vadEnabled, cleanupVAD]);
 
   React.useEffect(() => {
     if (!room || !captureEnabled) {
@@ -140,6 +203,7 @@ export function LiveCaptions({
       const mediaStreamTrack = screenTrack?.mediaStreamTrack;
       if (mediaStreamTrack) {
         stream = new MediaStream([mediaStreamTrack]);
+        await startVAD(screenTrack);
       } else {
         setStatusMessage('Share a tab with audio to start captions.');
         return null;
@@ -148,10 +212,12 @@ export function LiveCaptions({
       const mediaStreamTrack = micTrack?.mediaStreamTrack;
       if (mediaStreamTrack) {
         stream = new MediaStream([mediaStreamTrack]);
+        await startVAD(micTrack);
       } else {
         try {
           stream = await navigator.mediaDevices.getUserMedia({ audio: true });
           ownsStream = true;
+          await startVAD(undefined);
         } catch (err) {
           console.warn('Could not get user media', err);
           return null;
@@ -163,7 +229,7 @@ export function LiveCaptions({
     streamRef.current = stream;
     setStatusMessage('');
     return stream;
-  }, [room]);
+  }, [room, startVAD]);
 
   // Deepgram Effect
   React.useEffect(() => {
@@ -185,6 +251,12 @@ export function LiveCaptions({
       recorder.ondataavailable = async (event) => {
         if (!enabledRef.current || engineRef.current !== 'deepgram' || !event.data || event.data.size === 0) return;
         if (inFlightRef.current) return;
+        if (vadEnabledRef.current) {
+          const now = Date.now();
+          if (!vadLastVoiceAtRef.current || now - vadLastVoiceAtRef.current > VAD_HANGOVER_MS) {
+            return;
+          }
+        }
 
         inFlightRef.current = true;
         try {
@@ -238,8 +310,9 @@ export function LiveCaptions({
         streamRef.current.getTracks().forEach(t => t.stop());
       }
       streamRef.current = null;
+      cleanupVAD();
     };
-  }, [captureEnabled, engine, language, room, audioSource, audioSourceVersion, onTranscriptSegment, setupStream]);
+  }, [captureEnabled, engine, language, room, audioSource, audioSourceVersion, onTranscriptSegment, setupStream, cleanupVAD]);
 
   // Web Speech API Effect
   React.useEffect(() => {
