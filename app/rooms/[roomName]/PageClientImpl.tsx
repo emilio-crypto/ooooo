@@ -7,6 +7,7 @@ import { KeyboardShortcuts } from '@/lib/KeyboardShortcuts';
 import { RecordingIndicator } from '@/lib/RecordingIndicator';
 import { ConnectionDetails } from '@/lib/types';
 import { SuccessClassControlBar } from '@/lib/SuccessClassControlBar';
+import { ParticipantsPanel } from '@/lib/ParticipantsPanel';
 import roomStyles from '@/styles/SuccessClass.module.css';
 import {
   formatChatMessageLinks,
@@ -108,7 +109,7 @@ function VideoConferenceComponent(props: {
   const e2eeEnabled = !!(e2eePassphrase && worker);
 
   const [e2eeSetupComplete, setE2eeSetupComplete] = React.useState(false);
-  const [isChatOpen, setIsChatOpen] = React.useState(false);
+  const [sidebarTab, setSidebarTab] = React.useState<'participants' | 'chat'>('participants');
 
   const roomOptions = React.useMemo((): RoomOptions => {
     let videoCodec: VideoCodec | undefined = props.options.codec ? props.options.codec : 'vp9';
@@ -236,17 +237,35 @@ function VideoConferenceComponent(props: {
           <VideoGrid />
         </div>
         
-        {/* Chat panel */}
-        {isChatOpen && (
-          <div className={roomStyles.chatPanel}>
-            <Chat messageFormatter={formatChatMessageLinks} />
+        {/* Right Sidebar */}
+        <div className={roomStyles.chatPanel}>
+          <div className={roomStyles.sidebarTabs}>
+            <button 
+              className={`${roomStyles.sidebarTab} ${sidebarTab === 'participants' ? roomStyles.sidebarTabActive : ''}`}
+              onClick={() => setSidebarTab('participants')}
+            >
+              Participants
+            </button>
+            <button 
+              className={`${roomStyles.sidebarTab} ${sidebarTab === 'chat' ? roomStyles.sidebarTabActive : ''}`}
+              onClick={() => setSidebarTab('chat')}
+            >
+              Chat
+            </button>
           </div>
-        )}
+          <div className={roomStyles.sidebarContent}>
+            {sidebarTab === 'participants' ? (
+              <ParticipantsPanel />
+            ) : (
+              <Chat messageFormatter={formatChatMessageLinks} />
+            )}
+          </div>
+        </div>
         
         {/* Custom control bar */}
         <SuccessClassControlBar 
-          onChatToggle={() => setIsChatOpen(!isChatOpen)}
-          isChatOpen={isChatOpen}
+          onChatToggle={() => setSidebarTab(sidebarTab === 'chat' ? 'participants' : 'chat')}
+          isChatOpen={sidebarTab === 'chat'}
         />
         
         <DebugMode />
