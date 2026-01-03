@@ -263,3 +263,18 @@ End log:
 - Timestamp: Sun Jan 4 05:03:00 PST 2026
 - Changed: Updated SuccessClassControlBar.tsx and SuccessClass.module.css.
 - Status: DONE
+
+Task ID: T-0016
+Title: Fix Control Bar ARIA Errors
+Status: DONE
+
+Start log:
+
+- Timestamp: Sun Jan 4 05:08:00 PST 2026
+- Plan: Change aria-expanded to string, and switch menu role to dialog to allow mixed content.
+
+End log:
+
+- Timestamp: Sun Jan 4 05:08:00 PST 2026
+- Changed: Updated SuccessClassControlBar.tsx (aria attributes and roles).
+- Status: DONE

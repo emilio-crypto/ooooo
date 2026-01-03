@@ -305,18 +305,17 @@ export function SuccessClassControlBar({
             setIsScreenShareMenuOpen((prev) => !prev);
           }}
           title={isScreenSharing ? 'Stop sharing' : 'Share screen'}
-          aria-expanded={isScreenShareMenuOpen}
-          aria-haspopup="menu"
+          aria-expanded={isScreenShareMenuOpen ? 'true' : 'false'}
+          aria-haspopup="dialog"
         >
           <ScreenShareIcon />
         </button>
         {isScreenShareMenuOpen && !isScreenSharing && (
-          <div className={styles.screenShareMenu} role="menu">
+          <div className={styles.screenShareMenu} role="dialog" aria-label="Screen Share Options">
             <button
               className={styles.screenShareOption}
               type="button"
               onClick={() => startScreenShare('browser')}
-              role="menuitem"
             >
               Share tab
             </button>
@@ -324,7 +323,6 @@ export function SuccessClassControlBar({
               className={styles.screenShareOption}
               type="button"
               onClick={() => startScreenShare('monitor')}
-              role="menuitem"
             >
               Share screen
             </button>

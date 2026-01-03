@@ -7,6 +7,7 @@ Core routes:
 - /: landing page with Demo and Custom connection tabs.
 - /rooms/[roomName]: main meeting room experience.
 - /custom: connect to a custom LiveKit server with a token.
+- /docs: developer API documentation.
 
 Primary UI:
 - Main video grid (local camera + screen share tiles).
@@ -23,5 +24,9 @@ Features:
 Server API routes:
 - GET /api/connection-details: creates a LiveKit participant token.
 - POST /api/room/mute: host mute controls for remote tracks.
+- POST /api/room/mute-all: mute all participants (host control).
+- POST /api/room/remove: remove a participant.
+- POST /api/transcription: live captions via Deepgram.
+- POST /api/agent: AI assistant via Ollama Cloud.
 - GET /api/record/start and /api/record/stop: room recording controls.
 `.trim();
