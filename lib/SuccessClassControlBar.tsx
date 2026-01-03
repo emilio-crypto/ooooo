@@ -486,15 +486,16 @@ export function SuccessClassControlBar({
     }
     const nextValue = !isHandRaised;
     setIsHandRaised(nextValue);
-    const nextAttributes = {
-      ...(localParticipant.attributes ?? {}),
-      handRaised: nextValue ? 'true' : 'false',
-    };
+    // Some deployments restrict metadata/attribute updates; ignore errors to avoid noisy logs.
     try {
+      const nextAttributes = {
+        ...(localParticipant.attributes ?? {}),
+        handRaised: nextValue ? 'true' : 'false',
+      };
+      // Best-effort; may throw if token is not allowed to update attributes.
       await localParticipant.setAttributes(nextAttributes);
     } catch (error) {
-      console.error('Failed to update raised hand:', error);
-      setIsHandRaised(!nextValue);
+      console.warn('Raise hand not permitted; keeping local state only.', error);
     }
   };
 

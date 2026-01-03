@@ -198,6 +198,25 @@ function VideoConferenceComponent(props: {
   const [admittedIds, setAdmittedIds] = React.useState<Set<string>>(new Set());
   const layoutContext = useCreateLayoutContext();
 
+  const playJoinSound = React.useCallback(() => {
+    try {
+      const ctx = new AudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.3);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.32);
+      setTimeout(() => ctx.close(), 500);
+    } catch (error) {
+      console.warn('Join sound failed', error);
+    }
+  }, []);
+
   const roomOptions = React.useMemo((): RoomOptions => {
     let videoCodec: VideoCodec | undefined = props.options.codec ? props.options.codec : 'vp9';
     if (e2eeEnabled && (videoCodec === 'av1' || videoCodec === 'vp9')) {
@@ -291,24 +310,6 @@ function VideoConferenceComponent(props: {
     alert(
       `Encountered an unexpected encryption error, check the console logs for details: ${error.message}`,
     );
-  }, []);
-  const playJoinSound = React.useCallback(() => {
-    try {
-      const ctx = new AudioContext();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = 880;
-      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.3);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.32);
-      setTimeout(() => ctx.close(), 500);
-    } catch (error) {
-      console.warn('Join sound failed', error);
-    }
   }, []);
 
   React.useEffect(() => {
@@ -949,30 +950,6 @@ function SettingsPanel({
 }
 
 function ToolsPanel() {
-  const [googleAuthUrl, setGoogleAuthUrl] = React.useState('');
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-
-  React.useEffect(() => {
-    if (!supabaseUrl || typeof window === 'undefined') {
-      return;
-    }
-    const authBase = supabaseUrl.endsWith('/') ? supabaseUrl : `${supabaseUrl}/`;
-    const authUrl = new URL('auth/v1/authorize', authBase);
-    authUrl.searchParams.set('provider', 'google');
-    authUrl.searchParams.set('redirect_to', `${window.location.origin}/integrations/google`);
-    authUrl.searchParams.set(
-      'scopes',
-      [
-        'openid',
-        'email',
-        'profile',
-        'https://www.googleapis.com/auth/calendar.events',
-        'https://www.googleapis.com/auth/drive.file',
-      ].join(' '),
-    );
-    setGoogleAuthUrl(authUrl.toString());
-  }, [supabaseUrl]);
-
   return (
     <div className={roomStyles.sidebarPanel}>
       <div className={roomStyles.sidebarHeader}>
@@ -1010,27 +987,6 @@ function ToolsPanel() {
             </div>
             <span className={roomStyles.toolBadge}>Live</span>
           </div>
-        </div>
-
-        <div className={roomStyles.sidebarCard}>
-          <div className={roomStyles.sidebarCardText}>
-            <span className={roomStyles.sidebarCardLabel}>Google Services</span>
-            <span className={roomStyles.sidebarCardHint}>
-              Calendar, Drive, and Meet integrations via OAuth.
-            </span>
-            <span className={roomStyles.integrationNote}>
-              Configure the Google provider in Supabase Auth before connecting.
-            </span>
-          </div>
-          {googleAuthUrl ? (
-            <a className={roomStyles.sidebarCardButton} href={googleAuthUrl} target="_blank" rel="noreferrer">
-              Connect
-            </a>
-          ) : (
-            <button className={roomStyles.sidebarCardButton} type="button" disabled>
-              Missing Supabase URL
-            </button>
-          )}
         </div>
       </div>
     </div>

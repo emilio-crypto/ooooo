@@ -1038,11 +1038,7 @@
   color: #93c5fd;
 }
 
-.integrationNote {
-  font-size: 0.65rem;
-  color: var(--sc-muted, rgba(255, 255, 255, 0.5));
-  margin-top: 0.35rem;
-}
+
 
 .sidebarSwitch {
   position: relative;

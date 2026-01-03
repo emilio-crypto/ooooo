@@ -38,45 +38,16 @@ export async function POST(request: Request) {
       return new NextResponse('Supabase not configured', { status: 503 });
     }
 
-    // Find latest row for meeting; if none, insert; otherwise update same row
-    const { data: existing, error: selectError } = await supabase
-      .from('transcript_segments')
-      .select('id')
-      .eq('meeting_id', meetingId)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (selectError) {
-      console.error('Select transcript segment failed', selectError);
-      return new NextResponse('Failed to query', { status: 500 });
-    }
-
-    if (!existing) {
-      const { error: insertError } = await supabase.from('transcript_segments').insert({
-        meeting_id: meetingId,
-        source_text: sourceText,
-        source_lang: sourceLang ?? null,
-        speaker_id: speakerId ?? null,
-      });
-      if (insertError) {
-        console.error('Insert transcript segment failed', insertError);
-        return new NextResponse('Failed to save', { status: 500 });
-      }
-    } else {
-      const { error: updateError } = await supabase
-        .from('transcript_segments')
-        .update({
-          source_text: sourceText,
-          source_lang: sourceLang ?? null,
-          speaker_id: speakerId ?? null,
-          created_at: new Date().toISOString(),
-        })
-        .eq('id', existing.id);
-      if (updateError) {
-        console.error('Update transcript segment failed', updateError);
-        return new NextResponse('Failed to save', { status: 500 });
-      }
+    // Always append a new row to preserve previous transcription segments
+    const { error: insertError } = await supabase.from('transcript_segments').insert({
+      meeting_id: meetingId,
+      source_text: sourceText,
+      source_lang: sourceLang ?? null,
+      speaker_id: speakerId ?? null,
+    });
+    if (insertError) {
+      console.error('Insert transcript segment failed', insertError);
+      return new NextResponse('Failed to save', { status: 500 });
     }
 
     return NextResponse.json({ ok: true });

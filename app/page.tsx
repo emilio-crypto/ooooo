@@ -78,6 +78,8 @@ function DemoMeetingTab(props: { label: string }) {
               type="checkbox"
               checked={e2ee}
               onChange={(ev) => setE2ee(ev.target.checked)}
+              aria-label="Enable end-to-end encryption"
+              title="Enable end-to-end encryption"
             />
           </label>
         </div>
@@ -155,6 +157,8 @@ function CustomConnectionTab(props: { label: string }) {
               type="checkbox"
               checked={e2ee}
               onChange={(ev) => setE2ee(ev.target.checked)}
+              aria-label="Enable end-to-end encryption"
+              title="Enable end-to-end encryption"
             />
           </label>
         </div>
