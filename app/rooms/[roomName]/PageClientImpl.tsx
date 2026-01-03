@@ -180,6 +180,7 @@ function VideoConferenceComponent(props: {
   const [activeSidebarPanel, setActiveSidebarPanel] = React.useState<SidebarPanel>('participants');
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
   const [captionsEnabled, setCaptionsEnabled] = React.useState(true);
+  const [isBroadcasting, setIsBroadcasting] = React.useState(false);
   const [captionEngine, setCaptionEngine] = React.useState<'deepgram' | 'webspeech'>('webspeech');
   const [captionLanguage, setCaptionLanguage] = React.useState('auto');
   const [captionAudioSource, setCaptionAudioSource] = React.useState<'auto' | 'microphone' | 'screen'>('auto');
@@ -402,6 +403,7 @@ function VideoConferenceComponent(props: {
             <LiveCaptions 
               room={room} 
               enabled={captionsEnabled} 
+              broadcastEnabled={isBroadcasting}
               engine={captionEngine}
               language={captionLanguage}
               audioSource={captionAudioSource}
@@ -432,12 +434,14 @@ function VideoConferenceComponent(props: {
             onCaptionsToggle={() => handleSidebarPanelToggle('captions')}
             onTranslatorToggle={() => handleSidebarPanelToggle('translator')}
             onSettingsToggle={() => handleSidebarPanelToggle('settings')}
+            onBroadcastToggle={() => setIsBroadcasting((prev) => !prev)}
             isParticipantsOpen={!sidebarCollapsed && activeSidebarPanel === 'participants'}
             isAgentOpen={!sidebarCollapsed && activeSidebarPanel === 'agent'}
             isChatOpen={!sidebarCollapsed && activeSidebarPanel === 'chat'}
             isCaptionsOpen={!sidebarCollapsed && activeSidebarPanel === 'captions'}
             isTranslatorOpen={!sidebarCollapsed && activeSidebarPanel === 'translator'}
             isSettingsOpen={!sidebarCollapsed && activeSidebarPanel === 'settings'}
+            isBroadcasting={isBroadcasting}
           />
           
           <DebugMode />

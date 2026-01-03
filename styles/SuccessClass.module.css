@@ -264,6 +264,16 @@
   background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
 }
 
+/* Broadcast active state - amber */
+.broadcastActive {
+  background: linear-gradient(135deg, #f59e0b 0%, #f97316 100%);
+  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.35);
+}
+
+.broadcastActive:hover {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+}
+
 /* Divider between control groups */
 .divider {
   width: 1px;

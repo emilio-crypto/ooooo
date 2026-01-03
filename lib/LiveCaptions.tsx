@@ -15,6 +15,7 @@ export type TranscriptSegment = {
 type LiveCaptionsProps = {
   room?: Room;
   enabled: boolean;
+  broadcastEnabled: boolean;
   engine: 'deepgram' | 'webspeech';
   language: string;
   audioSource: 'auto' | 'microphone' | 'screen';
@@ -33,6 +34,7 @@ declare global {
 export function LiveCaptions({
   room,
   enabled,
+  broadcastEnabled,
   engine,
   language,
   audioSource,
@@ -43,6 +45,7 @@ export function LiveCaptions({
   const [statusMessage, setStatusMessage] = React.useState('');
   const [lastUpdateAt, setLastUpdateAt] = React.useState<number | null>(null);
   const [audioSourceVersion, setAudioSourceVersion] = React.useState(0);
+  const captureEnabled = broadcastEnabled;
 
   // Refs for managing state without re-renders during callbacks
   const recorderRef = React.useRef<MediaRecorder | null>(null);
@@ -58,15 +61,26 @@ export function LiveCaptions({
 
   // Sync refs
   React.useEffect(() => {
-    enabledRef.current = enabled;
+    enabledRef.current = captureEnabled;
     engineRef.current = engine;
     audioSourceRef.current = audioSource;
+  }, [captureEnabled, engine, audioSource]);
+
+  React.useEffect(() => {
     if (!enabled) {
       setCaption('');
       setStatusMessage('');
       setLastUpdateAt(null);
+      return;
     }
-  }, [enabled, engine, audioSource]);
+    if (!captureEnabled) {
+      setCaption('');
+      setLastUpdateAt(null);
+      setStatusMessage('Tap Broadcast to start transcription.');
+      return;
+    }
+    setStatusMessage('');
+  }, [enabled, captureEnabled]);
 
   React.useEffect(() => {
     if (engine !== 'webspeech') {
@@ -88,7 +102,7 @@ export function LiveCaptions({
   );
 
   React.useEffect(() => {
-    if (!room || !enabled) {
+    if (!room || !captureEnabled) {
       return;
     }
 
@@ -106,7 +120,7 @@ export function LiveCaptions({
       room.off(RoomEvent.LocalTrackPublished, handleLocalTrackChange);
       room.off(RoomEvent.LocalTrackUnpublished, handleLocalTrackChange);
     };
-  }, [room, enabled]);
+  }, [room, captureEnabled]);
 
   // Stream Setup Helper
   const setupStream = React.useCallback(async (): Promise<MediaStream | null> => {
@@ -153,7 +167,7 @@ export function LiveCaptions({
 
   // Deepgram Effect
   React.useEffect(() => {
-    if (!enabled || engine !== 'deepgram') {
+    if (!captureEnabled || engine !== 'deepgram') {
       return;
     }
 
@@ -225,11 +239,11 @@ export function LiveCaptions({
       }
       streamRef.current = null;
     };
-  }, [enabled, engine, language, room, audioSource, audioSourceVersion, onTranscriptSegment, setupStream]);
+  }, [captureEnabled, engine, language, room, audioSource, audioSourceVersion, onTranscriptSegment, setupStream]);
 
   // Web Speech API Effect
   React.useEffect(() => {
-    if (!enabled || engine !== 'webspeech') {
+    if (!captureEnabled || engine !== 'webspeech') {
       return;
     }
 
@@ -286,7 +300,7 @@ export function LiveCaptions({
       recognition.stop();
       recognitionRef.current = null;
     };
-  }, [enabled, engine, language, onTranscriptSegment, triggerFallback]);
+  }, [captureEnabled, engine, language, onTranscriptSegment, triggerFallback]);
 
   // Cleanup timeout
   React.useEffect(() => {

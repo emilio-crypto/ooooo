@@ -304,7 +304,7 @@ eventSource.onerror = () => {
 
       <footer className={styles.footer}>
         <span>Success Class Developer API</span>
-        <a href="https://livekit.io" target="_blank" rel="noreferrer">
+        <a href="https://livekit.io" target="_blank" rel="noopener noreferrer">
           Powered by LiveKit
         </a>
       </footer>

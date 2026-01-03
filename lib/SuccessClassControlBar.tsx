@@ -51,6 +51,14 @@ const ScreenShareIcon = () => (
   </svg>
 );
 
+const BroadcastIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="1.5" />
+    <path d="M8.5 8.5a5 5 0 0 1 7 0" />
+    <path d="M6 6a9 9 0 0 1 12 0" />
+  </svg>
+);
+
 const SpeakerIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
@@ -146,12 +154,14 @@ interface SuccessClassControlBarProps {
   onCaptionsToggle?: () => void;
   onTranslatorToggle?: () => void;
   onSettingsToggle?: () => void;
+  onBroadcastToggle?: () => void;
   isChatOpen?: boolean;
   isParticipantsOpen?: boolean;
   isAgentOpen?: boolean;
   isCaptionsOpen?: boolean;
   isTranslatorOpen?: boolean;
   isSettingsOpen?: boolean;
+  isBroadcasting?: boolean;
 }
 
 export function SuccessClassControlBar({
@@ -161,12 +171,14 @@ export function SuccessClassControlBar({
   onCaptionsToggle,
   onTranslatorToggle,
   onSettingsToggle,
+  onBroadcastToggle,
   isChatOpen,
   isParticipantsOpen,
   isAgentOpen,
   isCaptionsOpen,
   isTranslatorOpen,
   isSettingsOpen,
+  isBroadcasting,
 }: SuccessClassControlBarProps) {
   const room = useRoomContext();
   const { localParticipant } = useLocalParticipant();
@@ -416,6 +428,18 @@ export function SuccessClassControlBar({
           </div>
         )}
       </div>
+
+      {/* Broadcast */}
+      {onBroadcastToggle && (
+        <button
+          className={`${styles.controlButton} ${isBroadcasting ? styles.broadcastActive : styles.controlButtonMuted}`}
+          onClick={onBroadcastToggle}
+          title={isBroadcasting ? 'Stop broadcast' : 'Broadcast audio for captions'}
+          aria-pressed={isBroadcasting}
+        >
+          <BroadcastIcon />
+        </button>
+      )}
 
       {/* Speaker */}
       <button
