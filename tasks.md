@@ -278,3 +278,18 @@ End log:
 - Timestamp: Sun Jan 4 05:08:00 PST 2026
 - Changed: Updated SuccessClassControlBar.tsx (aria attributes and roles).
 - Status: DONE
+
+Task ID: T-0017
+Title: Implement Audio Source for LiveCaptions
+Status: DONE
+
+Start log:
+
+- Timestamp: Sun Jan 4 05:10:00 PST 2026
+- Plan: Support audio source selection (Microphone/Screen/Auto) for captions.
+
+End log:
+
+- Timestamp: Sun Jan 4 05:10:00 PST 2026
+- Changed: PageClientImpl handling of audio source state; LiveCaptions consuming audio source.
+- Status: DONE

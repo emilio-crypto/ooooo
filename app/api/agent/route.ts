@@ -12,17 +12,35 @@ type AgentMessage = {
 const MAX_MESSAGES = 12;
 
 function normalizeBaseUrl(baseUrl: string) {
-  return baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  let normalized = baseUrl.trim();
+  if (!normalized) {
+    return 'https://ollama.com';
+  }
+  normalized = normalized.replace('api.ollama.com', 'ollama.com');
+  normalized = normalized.replace(/\/v1\/?$/, '');
+  return normalized.endsWith('/') ? normalized.slice(0, -1) : normalized;
+}
+
+function normalizeModelName(model: string) {
+  if (!model) {
+    return 'gpt-oss:120b';
+  }
+  if (model.includes(':')) {
+    return model;
+  }
+  const match = model.match(/^(.*?)-(\d+b(?:-cloud)?)$/);
+  if (match) {
+    return `${match[1]}:${match[2]}`;
+  }
+  return model;
 }
 
 export async function POST(request: NextRequest) {
   try {
     const apiKey = process.env.OLLAMA_API_KEY;
-    const rawBaseUrl = process.env.OLLAMA_BASE_URL ?? 'https://ollama.com/v1';
-    const baseUrl = rawBaseUrl.includes('api.ollama.com')
-      ? 'https://ollama.com/v1'
-      : rawBaseUrl;
-    const model = process.env.OLLAMA_MODEL ?? 'gpt-oss-120b-cloud';
+    const rawBaseUrl = process.env.OLLAMA_BASE_URL ?? 'https://ollama.com';
+    const baseUrl = normalizeBaseUrl(rawBaseUrl);
+    const model = normalizeModelName(process.env.OLLAMA_MODEL ?? 'gpt-oss:120b');
 
     if (!apiKey) {
       return new NextResponse('OLLAMA_API_KEY is not configured', { status: 500 });
@@ -54,7 +72,7 @@ export async function POST(request: NextRequest) {
       APP_KNOWLEDGE,
     ].join('\n');
 
-    const url = new URL('chat/completions', normalizeBaseUrl(baseUrl));
+    const url = new URL('/api/chat', `${baseUrl}/`);
     const response = await fetch(url.toString(), {
       method: 'POST',
       headers: {
@@ -64,7 +82,6 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({
         model,
         messages: [{ role: 'system', content: systemPrompt }, ...messages],
-        temperature: 0.2,
         stream: false,
       }),
     });
@@ -75,7 +92,10 @@ export async function POST(request: NextRequest) {
     }
 
     const data = await response.json();
-    const reply = data?.choices?.[0]?.message?.content;
+    const reply =
+      data?.message?.content ??
+      data?.choices?.[0]?.message?.content ??
+      data?.choices?.[0]?.text;
 
     if (!reply || typeof reply !== 'string') {
       return new NextResponse('No response from model', { status: 502 });

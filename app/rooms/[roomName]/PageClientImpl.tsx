@@ -172,6 +172,7 @@ function VideoConferenceComponent(props: {
   const [captionsEnabled, setCaptionsEnabled] = React.useState(false);
   const [captionEngine, setCaptionEngine] = React.useState<'deepgram' | 'webspeech'>('deepgram');
   const [captionLanguage, setCaptionLanguage] = React.useState('auto');
+  const [captionAudioSource, setCaptionAudioSource] = React.useState<'auto' | 'microphone' | 'screen'>('auto');
 
   const roomOptions = React.useMemo((): RoomOptions => {
     let videoCodec: VideoCodec | undefined = props.options.codec ? props.options.codec : 'vp9';
@@ -320,6 +321,8 @@ function VideoConferenceComponent(props: {
             onCaptionLanguageChange={setCaptionLanguage}
             captionEngine={captionEngine}
             onCaptionEngineChange={setCaptionEngine}
+            captionAudioSource={captionAudioSource}
+            onCaptionAudioSourceChange={setCaptionAudioSource}
           />
         );
       case 'settings':
@@ -348,6 +351,7 @@ function VideoConferenceComponent(props: {
             enabled={captionsEnabled} 
             engine={captionEngine}
             language={captionLanguage}
+            audioSource={captionAudioSource}
           />
         </div>
         
@@ -395,6 +399,8 @@ function CaptionsPanel({
   onCaptionLanguageChange,
   captionEngine,
   onCaptionEngineChange,
+  captionAudioSource,
+  onCaptionAudioSourceChange,
 }: {
   captionsEnabled: boolean;
   onCaptionsToggle: (enabled: boolean) => void;
@@ -402,6 +408,8 @@ function CaptionsPanel({
   onCaptionLanguageChange: (lang: string) => void;
   captionEngine: 'deepgram' | 'webspeech';
   onCaptionEngineChange: (engine: 'deepgram' | 'webspeech') => void;
+  captionAudioSource: 'auto' | 'microphone' | 'screen';
+  onCaptionAudioSourceChange: (source: 'auto' | 'microphone' | 'screen') => void;
 }) {
   const [speakerLabels, setSpeakerLabels] = React.useState(true);
 
@@ -443,6 +451,28 @@ function CaptionsPanel({
           >
             <option value="deepgram">Deepgram (High Accuracy)</option>
             <option value="webspeech">Web Speech (Browser Native)</option>
+          </select>
+        </div>
+
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Audio source</span>
+            <span className={roomStyles.sidebarCardHint}>
+              Auto uses shared tab/screen audio when available.
+            </span>
+          </div>
+          <select
+            title="Audio source"
+            aria-label="Audio source"
+            className={roomStyles.sidebarSelect}
+            value={captionAudioSource}
+            onChange={(event) =>
+              onCaptionAudioSourceChange(event.target.value as 'auto' | 'microphone' | 'screen')
+            }
+          >
+            <option value="auto">Auto (Mic or Share)</option>
+            <option value="microphone">Microphone</option>
+            <option value="screen">Screen share audio</option>
           </select>
         </div>
 

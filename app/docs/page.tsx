@@ -158,8 +158,8 @@ LIVEKIT_API_SECRET=...
 LIVEKIT_URL=wss://your-project.livekit.cloud
 
 OLLAMA_API_KEY=...
-OLLAMA_BASE_URL=https://ollama.com/v1
-OLLAMA_MODEL=gpt-oss-120b-cloud
+OLLAMA_BASE_URL=https://ollama.com
+OLLAMA_MODEL=gpt-oss:120b
 
 DEEPGRAM_API_KEY=...`}
             </code>

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { LocalAudioTrack, Room, Track } from 'livekit-client';
+import { LocalAudioTrack, Room, RoomEvent, Track } from 'livekit-client';
 import styles from '@/styles/SuccessClass.module.css';
 
 type LiveCaptionsProps = {
@@ -9,6 +9,7 @@ type LiveCaptionsProps = {
   enabled: boolean;
   engine: 'deepgram' | 'webspeech';
   language: string;
+  audioSource: 'auto' | 'microphone' | 'screen';
 };
 
 // Global type declaration for Web Speech API
@@ -19,9 +20,10 @@ declare global {
   }
 }
 
-export function LiveCaptions({ room, enabled, engine, language }: LiveCaptionsProps) {
+export function LiveCaptions({ room, enabled, engine, language, audioSource }: LiveCaptionsProps) {
   const [caption, setCaption] = React.useState('');
   const [lastUpdateAt, setLastUpdateAt] = React.useState<number | null>(null);
+  const [audioSourceVersion, setAudioSourceVersion] = React.useState(0);
   
   // Refs for managing state without re-renders during callbacks
   const recorderRef = React.useRef<MediaRecorder | null>(null);
@@ -32,6 +34,7 @@ export function LiveCaptions({ room, enabled, engine, language }: LiveCaptionsPr
   const ownsStreamRef = React.useRef(false);
   const enabledRef = React.useRef(enabled);
   const engineRef = React.useRef(engine);
+  const audioSourceRef = React.useRef(audioSource);
   const inFlightRef = React.useRef(false);
   const isSpeakingRef = React.useRef(false);
 
@@ -39,31 +42,69 @@ export function LiveCaptions({ room, enabled, engine, language }: LiveCaptionsPr
   React.useEffect(() => {
     enabledRef.current = enabled;
     engineRef.current = engine;
+    audioSourceRef.current = audioSource;
     if (!enabled) {
       setCaption('');
       setLastUpdateAt(null);
     }
-  }, [enabled, engine]);
+  }, [enabled, engine, audioSource]);
+
+  React.useEffect(() => {
+    if (!room || !enabled) {
+      return;
+    }
+
+    const handleLocalTrackChange = (publication: any) => {
+      const source = publication?.source;
+      if (source === Track.Source.Microphone || source === Track.Source.ScreenShareAudio) {
+        setAudioSourceVersion((prev) => prev + 1);
+      }
+    };
+
+    room.on(RoomEvent.LocalTrackPublished, handleLocalTrackChange);
+    room.on(RoomEvent.LocalTrackUnpublished, handleLocalTrackChange);
+
+    return () => {
+      room.off(RoomEvent.LocalTrackPublished, handleLocalTrackChange);
+      room.off(RoomEvent.LocalTrackUnpublished, handleLocalTrackChange);
+    };
+  }, [room, enabled]);
 
   // VAD & Stream Setup Helper
   const setupStreamAndVAD = async (): Promise<MediaStream | null> => {
     let stream: MediaStream | null = null;
     let ownsStream = false;
 
-    // Try to get LiveKit track first
-    const publication = room?.localParticipant.getTrackPublication(Track.Source.Microphone);
-    const localTrack = publication?.track as LocalAudioTrack | undefined;
-    const mediaStreamTrack = localTrack?.mediaStreamTrack;
+    const micPublication = room?.localParticipant.getTrackPublication(Track.Source.Microphone);
+    const screenPublication = room?.localParticipant.getTrackPublication(Track.Source.ScreenShareAudio);
+    const micTrack = micPublication?.track as LocalAudioTrack | undefined;
+    const screenTrack = screenPublication?.track as LocalAudioTrack | undefined;
 
-    if (mediaStreamTrack) {
-      stream = new MediaStream([mediaStreamTrack]);
-    } else {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        ownsStream = true;
-      } catch (err) {
-        console.warn('Could not get user media', err);
+    const shouldUseScreen =
+      audioSourceRef.current === 'screen' ||
+      (audioSourceRef.current === 'auto' && !!screenTrack?.mediaStreamTrack);
+
+    if (shouldUseScreen) {
+      const mediaStreamTrack = screenTrack?.mediaStreamTrack;
+      if (mediaStreamTrack) {
+        stream = new MediaStream([mediaStreamTrack]);
+      } else {
+        setCaption('Share a tab with audio to start captions.');
+        setLastUpdateAt(Date.now());
         return null;
+      }
+    } else {
+      const mediaStreamTrack = micTrack?.mediaStreamTrack;
+      if (mediaStreamTrack) {
+        stream = new MediaStream([mediaStreamTrack]);
+      } else {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          ownsStream = true;
+        } catch (err) {
+          console.warn('Could not get user media', err);
+          return null;
+        }
       }
     }
 
@@ -190,7 +231,7 @@ export function LiveCaptions({ room, enabled, engine, language }: LiveCaptionsPr
       }
       streamRef.current = null;
     };
-  }, [enabled, engine, language, room]);
+  }, [enabled, engine, language, room, audioSource, audioSourceVersion]);
 
   // Web Speech API Effect
   React.useEffect(() => {
