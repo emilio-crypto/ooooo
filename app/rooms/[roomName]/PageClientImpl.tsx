@@ -40,8 +40,23 @@ import { useLowCPUOptimizer } from '@/lib/usePerfomanceOptimiser';
 const CONN_DETAILS_ENDPOINT =
   process.env.NEXT_PUBLIC_CONN_DETAILS_ENDPOINT ?? '/api/connection-details';
 
+// Icons
+const ChevronRightIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="20" height="20">
+    <polyline points="9 18 15 12 9 6" />
+  </svg>
+);
+
+const ChevronLeftIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="20" height="20">
+    <polyline points="15 18 9 12 15 6" />
+  </svg>
+);
+
 // Configurable alias for the agent/participants tab - change this to rename
 const AGENT_ALIAS = 'Trainor';
+
+type SidebarPanel = 'agent' | 'chat' | 'captions' | 'settings' | 'translator';
 
 export function PageClientImpl(props: {
   roomName: string;
@@ -153,7 +168,7 @@ function VideoConferenceComponent(props: {
   const e2eeEnabled = !!(e2eePassphrase && worker);
 
   const [e2eeSetupComplete, setE2eeSetupComplete] = React.useState(false);
-  const [sidebarTab, setSidebarTab] = React.useState<'trainor' | 'chat'>('trainor');
+  const [activeSidebarPanel, setActiveSidebarPanel] = React.useState<SidebarPanel>('agent');
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
 
   const roomOptions = React.useMemo((): RoomOptions => {
@@ -273,8 +288,40 @@ function VideoConferenceComponent(props: {
     }
   }, [lowPowerMode]);
 
+  const handleSidebarPanelToggle = (panel: SidebarPanel) => {
+    setSidebarCollapsed((prevCollapsed) => {
+      if (!prevCollapsed && activeSidebarPanel === panel) {
+        return true;
+      }
+      return false;
+    });
+    setActiveSidebarPanel(panel);
+  };
+
+  const renderSidebarPanel = () => {
+    if (sidebarCollapsed) {
+      return null;
+    }
+    switch (activeSidebarPanel) {
+      case 'agent':
+        return <ParticipantsPanel alias={AGENT_ALIAS} />;
+      case 'chat':
+        return <ChatPanel />;
+      case 'captions':
+        return <CaptionsPanel />;
+      case 'settings':
+        return <SettingsPanel />;
+      case 'translator':
+        return <TranslatorPanel />;
+      default:
+        return null;
+    }
+  };
+
   return (
-    <div className="lk-room-container">
+    <div
+      className={`lk-room-container ${roomStyles.roomLayout} ${sidebarCollapsed ? roomStyles.roomLayoutCollapsed : ''}`}
+    >
       <RoomContext.Provider value={room}>
         <KeyboardShortcuts />
         <RoomAudioRenderer />
@@ -287,50 +334,226 @@ function VideoConferenceComponent(props: {
         
         {/* Right Sidebar */}
         <div className={`${roomStyles.chatPanel} ${sidebarCollapsed ? roomStyles.chatPanelCollapsed : ''}`}>
-          {!sidebarCollapsed && (
-            <>
-              <div className={roomStyles.sidebarTabs}>
-                <button 
-                  className={`${roomStyles.sidebarTab} ${sidebarTab === 'trainor' ? roomStyles.sidebarTabActive : ''}`}
-                  onClick={() => setSidebarTab('trainor')}
-                >
-                  {AGENT_ALIAS}
-                </button>
-                <button 
-                  className={`${roomStyles.sidebarTab} ${sidebarTab === 'chat' ? roomStyles.sidebarTabActive : ''}`}
-                  onClick={() => setSidebarTab('chat')}
-                >
-                  Chat
-                </button>
-              </div>
-              <div className={roomStyles.sidebarContent}>
-                {sidebarTab === 'trainor' ? (
-                  <ParticipantsPanel alias={AGENT_ALIAS} />
-                ) : (
-                  <ChatPanel />
-                )}
-              </div>
-            </>
-          )}
+          <button 
+            className={roomStyles.sidebarToggle}
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            title={sidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+          >
+            {sidebarCollapsed ? <ChevronLeftIcon /> : <ChevronRightIcon />}
+          </button>
+          <div className={roomStyles.sidebarContent}>
+            {renderSidebarPanel()}
+          </div>
         </div>
         
         {/* Custom control bar */}
         <SuccessClassControlBar 
-          onParticipantsToggle={() => {
-            if (sidebarCollapsed) setSidebarCollapsed(false);
-            setSidebarTab('trainor');
-          }}
-          onChatToggle={() => {
-            if (sidebarCollapsed) setSidebarCollapsed(false);
-            setSidebarTab('chat');
-          }}
-          isParticipantsOpen={!sidebarCollapsed && sidebarTab === 'trainor'}
-          isChatOpen={!sidebarCollapsed && sidebarTab === 'chat'}
+          onAgentToggle={() => handleSidebarPanelToggle('agent')}
+          onChatToggle={() => handleSidebarPanelToggle('chat')}
+          onCaptionsToggle={() => handleSidebarPanelToggle('captions')}
+          onTranslatorToggle={() => handleSidebarPanelToggle('translator')}
+          onSettingsToggle={() => handleSidebarPanelToggle('settings')}
+          isAgentOpen={!sidebarCollapsed && activeSidebarPanel === 'agent'}
+          isChatOpen={!sidebarCollapsed && activeSidebarPanel === 'chat'}
+          isCaptionsOpen={!sidebarCollapsed && activeSidebarPanel === 'captions'}
+          isTranslatorOpen={!sidebarCollapsed && activeSidebarPanel === 'translator'}
+          isSettingsOpen={!sidebarCollapsed && activeSidebarPanel === 'settings'}
         />
         
         <DebugMode />
         <RecordingIndicator />
       </RoomContext.Provider>
+    </div>
+  );
+}
+
+function CaptionsPanel() {
+  const [captionsEnabled, setCaptionsEnabled] = React.useState(true);
+  const [speakerLabels, setSpeakerLabels] = React.useState(true);
+  const [captionLanguage, setCaptionLanguage] = React.useState('auto');
+
+  return (
+    <div className={roomStyles.sidebarPanel}>
+      <div className={roomStyles.sidebarHeader}>
+        <h3>Captions</h3>
+      </div>
+      <div className={roomStyles.sidebarBody}>
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Live captions</span>
+            <span className={roomStyles.sidebarCardHint}>Auto-generated captions for everyone.</span>
+          </div>
+          <label className={roomStyles.sidebarSwitch}>
+            <input
+              type="checkbox"
+              checked={captionsEnabled}
+              onChange={(event) => setCaptionsEnabled(event.target.checked)}
+            />
+            <span className={roomStyles.sidebarSwitchTrack}>
+              <span className={roomStyles.sidebarSwitchThumb} />
+            </span>
+          </label>
+        </div>
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Speaker labels</span>
+            <span className={roomStyles.sidebarCardHint}>Show names in captions.</span>
+          </div>
+          <label className={roomStyles.sidebarSwitch}>
+            <input
+              type="checkbox"
+              checked={speakerLabels}
+              onChange={(event) => setSpeakerLabels(event.target.checked)}
+            />
+            <span className={roomStyles.sidebarSwitchTrack}>
+              <span className={roomStyles.sidebarSwitchThumb} />
+            </span>
+          </label>
+        </div>
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Caption language</span>
+            <span className={roomStyles.sidebarCardHint}>Auto-detect or choose a language.</span>
+          </div>
+          <select
+            className={roomStyles.sidebarSelect}
+            value={captionLanguage}
+            onChange={(event) => setCaptionLanguage(event.target.value)}
+          >
+            <option value="auto">Auto-detect</option>
+            <option value="en">English</option>
+            <option value="es">Spanish</option>
+            <option value="fr">French</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SettingsPanel() {
+  const [noiseSuppression, setNoiseSuppression] = React.useState(true);
+  const [mirrorSelfView, setMirrorSelfView] = React.useState(true);
+  const [videoQuality, setVideoQuality] = React.useState('high');
+
+  return (
+    <div className={roomStyles.sidebarPanel}>
+      <div className={roomStyles.sidebarHeader}>
+        <h3>Settings</h3>
+      </div>
+      <div className={roomStyles.sidebarBody}>
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Noise suppression</span>
+            <span className={roomStyles.sidebarCardHint}>Reduce background noise.</span>
+          </div>
+          <label className={roomStyles.sidebarSwitch}>
+            <input
+              type="checkbox"
+              checked={noiseSuppression}
+              onChange={(event) => setNoiseSuppression(event.target.checked)}
+            />
+            <span className={roomStyles.sidebarSwitchTrack}>
+              <span className={roomStyles.sidebarSwitchThumb} />
+            </span>
+          </label>
+        </div>
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Mirror self-view</span>
+            <span className={roomStyles.sidebarCardHint}>Flip your camera preview.</span>
+          </div>
+          <label className={roomStyles.sidebarSwitch}>
+            <input
+              type="checkbox"
+              checked={mirrorSelfView}
+              onChange={(event) => setMirrorSelfView(event.target.checked)}
+            />
+            <span className={roomStyles.sidebarSwitchTrack}>
+              <span className={roomStyles.sidebarSwitchThumb} />
+            </span>
+          </label>
+        </div>
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Video quality</span>
+            <span className={roomStyles.sidebarCardHint}>Balance clarity and bandwidth.</span>
+          </div>
+          <select
+            className={roomStyles.sidebarSelect}
+            value={videoQuality}
+            onChange={(event) => setVideoQuality(event.target.value)}
+          >
+            <option value="high">High</option>
+            <option value="balanced">Balanced</option>
+            <option value="data-saver">Data saver</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TranslatorPanel() {
+  const [autoTranslate, setAutoTranslate] = React.useState(false);
+  const [translateCaptions, setTranslateCaptions] = React.useState(false);
+  const [targetLanguage, setTargetLanguage] = React.useState('en');
+
+  return (
+    <div className={roomStyles.sidebarPanel}>
+      <div className={roomStyles.sidebarHeader}>
+        <h3>Translator</h3>
+      </div>
+      <div className={roomStyles.sidebarBody}>
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Auto-translate chat</span>
+            <span className={roomStyles.sidebarCardHint}>Translate chat messages to your language.</span>
+          </div>
+          <label className={roomStyles.sidebarSwitch}>
+            <input
+              type="checkbox"
+              checked={autoTranslate}
+              onChange={(event) => setAutoTranslate(event.target.checked)}
+            />
+            <span className={roomStyles.sidebarSwitchTrack}>
+              <span className={roomStyles.sidebarSwitchThumb} />
+            </span>
+          </label>
+        </div>
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Translate captions</span>
+            <span className={roomStyles.sidebarCardHint}>Show captions in your language.</span>
+          </div>
+          <label className={roomStyles.sidebarSwitch}>
+            <input
+              type="checkbox"
+              checked={translateCaptions}
+              onChange={(event) => setTranslateCaptions(event.target.checked)}
+            />
+            <span className={roomStyles.sidebarSwitchTrack}>
+              <span className={roomStyles.sidebarSwitchThumb} />
+            </span>
+          </label>
+        </div>
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Target language</span>
+            <span className={roomStyles.sidebarCardHint}>Choose your translation language.</span>
+          </div>
+          <select
+            className={roomStyles.sidebarSelect}
+            value={targetLanguage}
+            onChange={(event) => setTargetLanguage(event.target.value)}
+          >
+            <option value="en">English</option>
+            <option value="es">Spanish</option>
+            <option value="fr">French</option>
+            <option value="de">German</option>
+          </select>
+        </div>
+      </div>
     </div>
   );
 }

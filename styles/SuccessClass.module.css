@@ -17,6 +17,29 @@
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
 }
 
+/* Room layout + sidebar sizing */
+.roomLayout {
+  --sidebar-width: 360px;
+}
+
+@media (max-width: 1200px) {
+  .roomLayout {
+    --sidebar-width: 320px;
+  }
+}
+
+@media (max-width: 960px) {
+  .roomLayout {
+    --sidebar-width: 300px;
+  }
+}
+
+@media (max-width: 768px) {
+  .roomLayout {
+    --sidebar-width: 100%;
+  }
+}
+
 /* Mobile responsive */
 @media (max-width: 640px) {
   .controlBar {
@@ -146,11 +169,27 @@
 .videoGridContainer {
   height: calc(100% - 80px);
   position: relative;
+  transition: padding-right 0.3s ease;
 }
 
 @media (max-width: 640px) {
   .videoGridContainer {
     height: calc(100% - 70px);
+  }
+}
+
+.roomLayout .videoGridContainer {
+  padding-right: var(--sidebar-width);
+}
+
+.roomLayoutCollapsed .videoGridContainer {
+  padding-right: 0;
+}
+
+@media (max-width: 768px) {
+  .roomLayout .videoGridContainer,
+  .roomLayoutCollapsed .videoGridContainer {
+    padding-right: 0;
   }
 }
 
@@ -165,52 +204,58 @@
 
 .chatPanel {
   position: fixed;
-  right: 1rem;
-  top: 1rem;
-  bottom: 1rem;
-  width: 360px;
-  background: rgba(15, 15, 15, 0.95);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--sidebar-width);
+  background: linear-gradient(180deg, rgba(20, 20, 20, 0.98) 0%, rgba(8, 8, 8, 0.98) 100%);
+  -webkit-backdrop-filter: blur(24px) saturate(120%);
+  backdrop-filter: blur(24px) saturate(120%);
+  border-left: none;
+  border-radius: 0;
   z-index: 50;
   display: flex;
   flex-direction: column;
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease, transform 0.3s ease;
-  overflow: hidden;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  overflow: visible;
+  box-shadow: -16px 0 36px rgba(0, 0, 0, 0.55);
+  padding: 0.75rem 0.75rem 1rem;
 }
 
 .chatPanelCollapsed {
   width: 0;
   border-left: none;
-  opacity: 0;
-  transform: translateX(100%);
+  transform: translateX(0); /* width 0 effectively hides it, but wait. */
+  /* If width is 0, contents might overflow? */
+  /* We want content hidden but button visible. */
+  /* If overflow is visible, content shows even if width 0! */
+  box-shadow: none;
+  padding: 0;
 }
 
 .sidebarToggle {
   position: absolute;
-  left: -16px;
+  left: -20px;
   top: 50%;
   transform: translateY(-50%);
-  width: 32px;
-  height: 32px;
+  width: 20px;
+  height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(15, 15, 15, 0.98);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
+  background: rgba(15, 15, 15, 0.95);
+  border: none;
+  border-radius: 8px 0 0 8px;
   color: #fff;
   cursor: pointer;
   transition: all 0.15s ease;
   z-index: 51;
+  box-shadow: -6px 0 12px rgba(0, 0, 0, 0.35);
 }
 
 .sidebarToggle:hover {
   background: rgba(34, 197, 94, 0.2);
-  border-color: #22c55e;
+  color: #22c55e;
 }
 
 @media (max-width: 768px) {
@@ -239,8 +284,9 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: rgba(15, 15, 15, 0.98);
+  background: transparent;
   color: #fff;
+  min-height: 0;
 }
 
 .sidebarHeader {
@@ -248,7 +294,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 1rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .sidebarHeader h3 {
@@ -357,9 +403,71 @@
 }
 
 /* Sidebar toggle tabs */
-.sidebarTabs {
+.sidebarShell {
+  flex: 1;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  min-height: 0;
+}
+
+.sidebarTools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding: 0.75rem 0.5rem 0.5rem;
+}
+
+.sidebarTool {
   display: flex;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.65rem 0.5rem;
+  border-radius: 12px;
+  border: none;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sidebarTool svg {
+  width: 18px;
+  height: 18px;
+}
+
+.sidebarTool:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.sidebarTool:active {
+  transform: translateY(0);
+}
+
+@media (max-width: 640px) {
+  .sidebarTools {
+    gap: 0.35rem;
+    padding: 0.5rem 0.25rem;
+  }
+
+  .sidebarTool {
+    padding: 0.5rem 0.25rem;
+    font-size: 0.55rem;
+  }
+}
+
+.sidebarTabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 0 0.25rem 0.5rem;
 }
 
 .sidebarTab {
@@ -368,8 +476,10 @@
   background: transparent;
   border: none;
   color: rgba(255, 255, 255, 0.5);
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   cursor: pointer;
   transition: all 0.15s ease;
   display: flex;
@@ -393,6 +503,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  min-height: 0;
 }
 
 /* Chat wrapper to match participants styling */
@@ -458,6 +569,7 @@
   display: flex;
   gap: 0.75rem;
   align-items: center;
+  justify-content: center; /* Center alignment */
   flex-shrink: 0;
 }
 
@@ -504,4 +616,10 @@
   box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
 }
 
+.cursorPointer {
+  cursor: pointer;
+}
 
+.cursorDefault {
+  cursor: default;
+}

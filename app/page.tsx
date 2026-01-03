@@ -15,29 +15,61 @@ function Tabs(props: React.PropsWithChildren<{}>) {
     router.push(`/?tab=${tab}`);
   }
 
-  let tabs = React.Children.map(props.children, (child, index) => {
-    const isSelected = tabIndex === index;
-    return (
-      <button
-        className="lk-button"
-        onClick={() => {
-          if (onTabSelected) {
-            onTabSelected(index);
-          }
-        }}
-        aria-pressed={isSelected ? 'true' : 'false'}
-      >
-        {/* @ts-ignore */}
-        {child?.props.label}
-      </button>
-    );
-  });
-
   return (
     <div className={styles.tabContainer}>
-      <div className={styles.tabSelect}>{tabs}</div>
-      {/* @ts-ignore */}
-      {props.children[tabIndex]}
+      <div className={styles.tabSelect} role="tablist" aria-label="Meeting setup">
+        {React.Children.map(props.children, (child, index) => {
+          const isSelected = tabIndex === index;
+          const tabId = `tab-${index}`;
+          const panelId = `tabpanel-${index}`;
+          if (isSelected) {
+            return (
+              <button
+                className="lk-button"
+                onClick={() => {
+                  if (onTabSelected) {
+                    onTabSelected(index);
+                  }
+                }}
+                role="tab"
+                id={tabId}
+                aria-selected="true"
+                aria-controls={panelId}
+                tabIndex={0}
+              >
+                {/* @ts-ignore */}
+                {child?.props.label}
+              </button>
+            );
+          }
+          return (
+            <button
+              className="lk-button"
+              onClick={() => {
+                if (onTabSelected) {
+                  onTabSelected(index);
+                }
+              }}
+              role="tab"
+              id={tabId}
+              aria-selected="false"
+              aria-controls={panelId}
+              tabIndex={-1}
+            >
+              {/* @ts-ignore */}
+              {child?.props.label}
+            </button>
+          );
+        })}
+      </div>
+      <div
+        role="tabpanel"
+        id={`tabpanel-${tabIndex}`}
+        aria-labelledby={`tab-${tabIndex}`}
+      >
+        {/* @ts-ignore */}
+        {props.children[tabIndex]}
+      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { useParticipants, useLocalParticipant } from '@livekit/components-react';
+import { useParticipants, useLocalParticipant, RoomContext } from '@livekit/components-react';
 import { Track } from 'livekit-client';
 import styles from '../styles/SuccessClass.module.css';
 
@@ -56,6 +56,7 @@ const VolumeOffIcon = () => (
 export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
   const participants = useParticipants();
   const { localParticipant } = useLocalParticipant();
+  const room = React.useContext(RoomContext);
   
   // Track muted audio for remote participants (local mute)
   const [mutedParticipants, setMutedParticipants] = React.useState<Set<string>>(new Set());
@@ -105,6 +106,27 @@ export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
           const isCameraEnabled = participant.isCameraEnabled;
           const isAudioMuted = mutedParticipants.has(participant.identity);
           
+          const handleRemoteMute = async (trackSource: Track.Source, muted: boolean) => {
+            if (isLocal) return; // Don't mute self via API (let local controls handle it)
+            try {
+              // Convert client Source to Server Enum (Camera=1, Mic=2)
+              const sourceEnum = trackSource === Track.Source.Camera ? 1 : 2;
+              
+              await fetch('/api/room/mute', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  roomName: room?.name,
+                  participantIdentity: participant.identity,
+                  trackSource: sourceEnum,
+                  muted: muted,
+                }),
+              });
+            } catch (error) {
+              console.error('Failed to toggle mute:', error);
+            }
+          };
+
           return (
             <div key={participant.identity} className={styles.participantItem}>
               <div className={styles.participantAvatar}>
@@ -117,23 +139,36 @@ export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
                 </span>
               </div>
               <div className={styles.participantControls}>
-                {/* Mute/Unmute audio (for remote participants) */}
+                {/* Mute/Unmute audio (for remote participants) - LOCAL VOLUME */}
                 {!isLocal && (
                   <button
                     className={`${styles.participantControl} ${isAudioMuted ? styles.controlMuted : ''}`}
                     onClick={() => toggleParticipantMute(participant.identity)}
-                    title={isAudioMuted ? 'Unmute audio' : 'Mute audio'}
+                    title={isAudioMuted ? 'Unmute audio locally' : 'Mute audio locally'}
                   >
                     {isAudioMuted ? <VolumeOffIcon /> : <VolumeIcon />}
                   </button>
                 )}
-                {/* Status indicators */}
-                <span className={isMicEnabled ? styles.statusOn : styles.statusOff}>
+                
+                {/* Host Controls: Remote Mic Toggle */}
+                <button
+                  className={`${styles.participantControl} ${isMicEnabled ? styles.statusOn : styles.statusOff} ${isLocal ? styles.cursorDefault : styles.cursorPointer}`}
+                  disabled={isLocal} // Optional: allow muting self via API? Better to use standard controls.
+                  onClick={() => !isLocal && handleRemoteMute(Track.Source.Microphone, isMicEnabled)}
+                  title={isLocal ? 'Your Microphone' : (isMicEnabled ? 'Mute Participant' : 'Unmute Participant')}
+                >
                   {isMicEnabled ? <MicIcon /> : <MicOffIcon />}
-                </span>
-                <span className={isCameraEnabled ? styles.statusOn : styles.statusOff}>
+                </button>
+
+                {/* Host Controls: Remote Camera Toggle */}
+                <button
+                  className={`${styles.participantControl} ${isCameraEnabled ? styles.statusOn : styles.statusOff} ${isLocal ? styles.cursorDefault : styles.cursorPointer}`}
+                  disabled={isLocal}
+                  onClick={() => !isLocal && handleRemoteMute(Track.Source.Camera, isCameraEnabled)}
+                  title={isLocal ? 'Your Camera' : (isCameraEnabled ? 'Disable Camera' : 'Enable Camera')}
+                >
                   {isCameraEnabled ? <CameraIcon /> : <CameraOffIcon />}
-                </span>
+                </button>
               </div>
             </div>
           );

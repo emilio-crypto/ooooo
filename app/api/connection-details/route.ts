@@ -75,6 +75,7 @@ function createParticipantToken(userInfo: AccessTokenOptions, roomName: string) 
     canPublish: true,
     canPublishData: true,
     canSubscribe: true,
+    roomAdmin: true,
   };
   at.addGrant(grant);
   return at.toJwt();
