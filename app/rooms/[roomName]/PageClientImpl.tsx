@@ -388,6 +388,7 @@ function CaptionsPanel() {
               type="checkbox"
               checked={captionsEnabled}
               onChange={(event) => setCaptionsEnabled(event.target.checked)}
+              aria-label="Live captions"
             />
             <span className={roomStyles.sidebarSwitchTrack}>
               <span className={roomStyles.sidebarSwitchThumb} />
@@ -404,6 +405,7 @@ function CaptionsPanel() {
               type="checkbox"
               checked={speakerLabels}
               onChange={(event) => setSpeakerLabels(event.target.checked)}
+              aria-label="Speaker labels"
             />
             <span className={roomStyles.sidebarSwitchTrack}>
               <span className={roomStyles.sidebarSwitchThumb} />
@@ -452,6 +454,7 @@ function SettingsPanel() {
               type="checkbox"
               checked={noiseSuppression}
               onChange={(event) => setNoiseSuppression(event.target.checked)}
+              aria-label="Noise suppression"
             />
             <span className={roomStyles.sidebarSwitchTrack}>
               <span className={roomStyles.sidebarSwitchThumb} />
@@ -468,6 +471,7 @@ function SettingsPanel() {
               type="checkbox"
               checked={mirrorSelfView}
               onChange={(event) => setMirrorSelfView(event.target.checked)}
+              aria-label="Mirror self-view"
             />
             <span className={roomStyles.sidebarSwitchTrack}>
               <span className={roomStyles.sidebarSwitchThumb} />
@@ -515,6 +519,7 @@ function TranslatorPanel() {
               type="checkbox"
               checked={autoTranslate}
               onChange={(event) => setAutoTranslate(event.target.checked)}
+              aria-label="Auto-translate chat"
             />
             <span className={roomStyles.sidebarSwitchTrack}>
               <span className={roomStyles.sidebarSwitchThumb} />
@@ -531,6 +536,7 @@ function TranslatorPanel() {
               type="checkbox"
               checked={translateCaptions}
               onChange={(event) => setTranslateCaptions(event.target.checked)}
+              aria-label="Translate captions"
             />
             <span className={roomStyles.sidebarSwitchTrack}>
               <span className={roomStyles.sidebarSwitchThumb} />

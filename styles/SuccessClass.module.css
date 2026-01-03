@@ -3,6 +3,9 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  row-gap: 0.5rem;
+  flex-wrap: wrap;
+  max-width: calc(100% - 2rem);
   padding: 0.75rem 1rem;
   background: rgba(20, 20, 20, 0.95);
   -webkit-backdrop-filter: blur(20px);
@@ -44,6 +47,7 @@
 @media (max-width: 640px) {
   .controlBar {
     gap: 0.25rem;
+    row-gap: 0.35rem;
     padding: 0.5rem;
     bottom: 0.5rem;
     border-radius: 8px;
@@ -403,107 +407,108 @@
 }
 
 /* Sidebar toggle tabs */
-.sidebarShell {
-  flex: 1;
-  display: grid;
-  grid-template-rows: auto auto 1fr;
-  min-height: 0;
-}
-
-.sidebarTools {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-  padding: 0.75rem 0.5rem 0.5rem;
-}
-
-.sidebarTool {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  padding: 0.65rem 0.5rem;
-  border-radius: 12px;
-  border: none;
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.sidebarTool svg {
-  width: 18px;
-  height: 18px;
-}
-
-.sidebarTool:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-  transform: translateY(-1px);
-}
-
-.sidebarTool:active {
-  transform: translateY(0);
-}
-
-@media (max-width: 640px) {
-  .sidebarTools {
-    gap: 0.35rem;
-    padding: 0.5rem 0.25rem;
-  }
-
-  .sidebarTool {
-    padding: 0.5rem 0.25rem;
-    font-size: 0.55rem;
-  }
-}
-
-.sidebarTabs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  padding: 0 0.25rem 0.5rem;
-}
-
-.sidebarTab {
-  flex: 1;
-  padding: 0.75rem;
-  background: transparent;
-  border: none;
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-.sidebarTab:hover {
-  color: rgba(255, 255, 255, 0.8);
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.sidebarTabActive {
-  color: #fff;
-  border-bottom: 2px solid #22c55e;
-}
-
 .sidebarContent {
   flex: 1;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+
+.sidebarBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.75rem 0.5rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.sidebarCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.sidebarCardText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.sidebarCardLabel {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.sidebarCardHint {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.sidebarSelect {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  color: #fff;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.75rem;
+}
+
+.sidebarSelect:focus {
+  outline: none;
+  border-color: #22c55e;
+}
+
+.sidebarSwitch {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.sidebarSwitch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.sidebarSwitchTrack {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: background 0.2s ease;
+}
+
+.sidebarSwitchThumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s ease;
+}
+
+.sidebarSwitch input:checked + .sidebarSwitchTrack {
+  background: rgba(34, 197, 94, 0.5);
+}
+
+.sidebarSwitch input:checked + .sidebarSwitchTrack .sidebarSwitchThumb {
+  transform: translateX(18px);
 }
 
 /* Chat wrapper to match participants styling */
@@ -513,6 +518,7 @@
   grid-template-rows: 1fr auto;
   overflow: hidden;
   height: 100%;
+  min-height: 0;
 }
 
 .chatWrapper :global(.lk-chat) {

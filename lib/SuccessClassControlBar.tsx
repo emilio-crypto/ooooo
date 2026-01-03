@@ -51,9 +51,41 @@ const ScreenShareIcon = () => (
   </svg>
 );
 
+const CaptionsIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <line x1="7" y1="11" x2="11" y2="11" />
+    <line x1="7" y1="15" x2="12" y2="15" />
+    <line x1="13" y1="11" x2="17" y2="11" />
+    <line x1="13" y1="15" x2="17" y2="15" />
+  </svg>
+);
+
 const ChatIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+  </svg>
+);
+
+const TranslatorIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 5h7" />
+    <path d="M7.5 5c0 4-2.5 7-5.5 9" />
+    <path d="M5 10c1.5 2 4 3.5 6 4" />
+    <path d="M12 19h8" />
+    <path d="M15 7h5" />
+    <path d="M17.5 7v10" />
+  </svg>
+);
+
+const SettingsIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="4" y1="6" x2="20" y2="6" />
+    <circle cx="8" cy="6" r="2" />
+    <line x1="4" y1="12" x2="20" y2="12" />
+    <circle cx="14" cy="12" r="2" />
+    <line x1="4" y1="18" x2="20" y2="18" />
+    <circle cx="10" cy="18" r="2" />
   </svg>
 );
 
@@ -74,7 +106,7 @@ const LeaveIcon = () => (
   </svg>
 );
 
-const ParticipantsIcon = () => (
+const AgentIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
     <circle cx="9" cy="7" r="4" />
@@ -85,12 +117,29 @@ const ParticipantsIcon = () => (
 
 interface SuccessClassControlBarProps {
   onChatToggle?: () => void;
-  onParticipantsToggle?: () => void;
+  onAgentToggle?: () => void;
+  onCaptionsToggle?: () => void;
+  onTranslatorToggle?: () => void;
+  onSettingsToggle?: () => void;
   isChatOpen?: boolean;
-  isParticipantsOpen?: boolean;
+  isAgentOpen?: boolean;
+  isCaptionsOpen?: boolean;
+  isTranslatorOpen?: boolean;
+  isSettingsOpen?: boolean;
 }
 
-export function SuccessClassControlBar({ onChatToggle, onParticipantsToggle, isChatOpen, isParticipantsOpen }: SuccessClassControlBarProps) {
+export function SuccessClassControlBar({
+  onChatToggle,
+  onAgentToggle,
+  onCaptionsToggle,
+  onTranslatorToggle,
+  onSettingsToggle,
+  isChatOpen,
+  isAgentOpen,
+  isCaptionsOpen,
+  isTranslatorOpen,
+  isSettingsOpen,
+}: SuccessClassControlBarProps) {
   const room = useRoomContext();
   const { localParticipant } = useLocalParticipant();
   
@@ -190,14 +239,14 @@ export function SuccessClassControlBar({ onChatToggle, onParticipantsToggle, isC
 
       <div className={styles.divider} />
 
-      {/* Participants */}
-      {onParticipantsToggle && (
+      {/* Agent */}
+      {onAgentToggle && (
         <button
-          className={`${styles.controlButton} ${isParticipantsOpen ? styles.controlButtonActive : ''}`}
-          onClick={onParticipantsToggle}
-          title="Toggle participants"
+          className={`${styles.controlButton} ${isAgentOpen ? styles.controlButtonActive : ''}`}
+          onClick={onAgentToggle}
+          title="Agent panel"
         >
-          <ParticipantsIcon />
+          <AgentIcon />
         </button>
       )}
 
@@ -209,6 +258,39 @@ export function SuccessClassControlBar({ onChatToggle, onParticipantsToggle, isC
           title="Toggle chat"
         >
           <ChatIcon />
+        </button>
+      )}
+
+      {/* Captions */}
+      {onCaptionsToggle && (
+        <button
+          className={`${styles.controlButton} ${isCaptionsOpen ? styles.controlButtonActive : ''}`}
+          onClick={onCaptionsToggle}
+          title="Captions"
+        >
+          <CaptionsIcon />
+        </button>
+      )}
+
+      {/* Translator */}
+      {onTranslatorToggle && (
+        <button
+          className={`${styles.controlButton} ${isTranslatorOpen ? styles.controlButtonActive : ''}`}
+          onClick={onTranslatorToggle}
+          title="Translator"
+        >
+          <TranslatorIcon />
+        </button>
+      )}
+
+      {/* Settings */}
+      {onSettingsToggle && (
+        <button
+          className={`${styles.controlButton} ${isSettingsOpen ? styles.controlButtonActive : ''}`}
+          onClick={onSettingsToggle}
+          title="Settings"
+        >
+          <SettingsIcon />
         </button>
       )}
 

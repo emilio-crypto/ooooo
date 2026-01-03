@@ -40,3 +40,15 @@ Steps to get a local dev setup up and running:
 3. Update the missing environment variables in the newly created `.env.local` file.
 4. Run `pnpm dev` to start the development server and visit [http://localhost:3000](http://localhost:3000) to see the result.
 5. Start development 🎉
+
+## Deploy to Vercel
+
+1. Import this repo in Vercel and keep the default Next.js settings.
+2. Add the required environment variables in the Vercel project settings:
+   - `LIVEKIT_API_KEY`
+   - `LIVEKIT_API_SECRET`
+   - `LIVEKIT_URL`
+3. (Optional) If you use recording or public settings, also add:
+   - `S3_KEY_ID`, `S3_KEY_SECRET`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`
+   - `NEXT_PUBLIC_LK_RECORD_ENDPOINT`, `NEXT_PUBLIC_SHOW_SETTINGS_MENU`
+4. Deploy.
