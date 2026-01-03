@@ -242,21 +242,6 @@ function VideoConferenceComponent(props: {
         
         {/* Right Sidebar */}
         <div className={`${roomStyles.chatPanel} ${sidebarCollapsed ? roomStyles.chatPanelCollapsed : ''}`}>
-          {/* Collapse toggle button */}
-          <button 
-            className={roomStyles.sidebarToggle}
-            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="16" height="16">
-              {sidebarCollapsed ? (
-                <polyline points="15 18 9 12 15 6" />
-              ) : (
-                <polyline points="9 18 15 12 9 6" />
-              )}
-            </svg>
-          </button>
-          
           {!sidebarCollapsed && (
             <>
               <div className={roomStyles.sidebarTabs}>
