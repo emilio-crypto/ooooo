@@ -18,7 +18,10 @@ function normalizeBaseUrl(baseUrl: string) {
 export async function POST(request: NextRequest) {
   try {
     const apiKey = process.env.OLLAMA_API_KEY;
-    const baseUrl = process.env.OLLAMA_BASE_URL ?? 'https://api.ollama.com/v1';
+    const rawBaseUrl = process.env.OLLAMA_BASE_URL ?? 'https://ollama.com/v1';
+    const baseUrl = rawBaseUrl.includes('api.ollama.com')
+      ? 'https://ollama.com/v1'
+      : rawBaseUrl;
     const model = process.env.OLLAMA_MODEL ?? 'gpt-oss-120b-cloud';
 
     if (!apiKey) {

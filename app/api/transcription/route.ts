@@ -19,9 +19,20 @@ export async function POST(request: NextRequest) {
 
     const contentType = request.headers.get('content-type') ?? 'application/octet-stream';
     const url = new URL('https://api.deepgram.com/v1/listen');
+    
+    // Parse language from query
+    const { searchParams } = new URL(request.url);
+    const language = searchParams.get('language');
+
     url.searchParams.set('model', DEFAULT_MODEL);
     url.searchParams.set('punctuate', 'true');
     url.searchParams.set('smart_format', 'true');
+
+    if (language && language !== 'auto') {
+      url.searchParams.set('language', language);
+    } else {
+      url.searchParams.set('detect_language', 'true');
+    }
 
     const response = await fetch(url.toString(), {
       method: 'POST',

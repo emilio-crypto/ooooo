@@ -170,6 +170,8 @@ function VideoConferenceComponent(props: {
   const [activeSidebarPanel, setActiveSidebarPanel] = React.useState<SidebarPanel>('participants');
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
   const [captionsEnabled, setCaptionsEnabled] = React.useState(false);
+  const [captionEngine, setCaptionEngine] = React.useState<'deepgram' | 'webspeech'>('deepgram');
+  const [captionLanguage, setCaptionLanguage] = React.useState('auto');
 
   const roomOptions = React.useMemo((): RoomOptions => {
     let videoCodec: VideoCodec | undefined = props.options.codec ? props.options.codec : 'vp9';
@@ -380,12 +382,19 @@ function VideoConferenceComponent(props: {
 function CaptionsPanel({
   captionsEnabled,
   onCaptionsToggle,
+  captionLanguage,
+  onCaptionLanguageChange,
+  captionEngine,
+  onCaptionEngineChange,
 }: {
   captionsEnabled: boolean;
   onCaptionsToggle: (enabled: boolean) => void;
+  captionLanguage: string;
+  onCaptionLanguageChange: (lang: string) => void;
+  captionEngine: 'deepgram' | 'webspeech';
+  onCaptionEngineChange: (engine: 'deepgram' | 'webspeech') => void;
 }) {
   const [speakerLabels, setSpeakerLabels] = React.useState(true);
-  const [captionLanguage, setCaptionLanguage] = React.useState('auto');
 
   return (
     <div className={roomStyles.sidebarPanel}>
@@ -410,6 +419,43 @@ function CaptionsPanel({
             </span>
           </label>
         </div>
+        
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Caption Engine</span>
+            <span className={roomStyles.sidebarCardHint}>Service provider.</span>
+          </div>
+          <select
+            className={roomStyles.sidebarSelect}
+            value={captionEngine}
+            onChange={(event) => onCaptionEngineChange(event.target.value as 'deepgram' | 'webspeech')}
+          >
+            <option value="deepgram">Deepgram (High Accuracy)</option>
+            <option value="webspeech">Web Speech (Browser Native)</option>
+          </select>
+        </div>
+
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Caption language</span>
+            <span className={roomStyles.sidebarCardHint}>Auto-detect or choose a language.</span>
+          </div>
+          <select
+            className={roomStyles.sidebarSelect}
+            value={captionLanguage}
+            onChange={(event) => onCaptionLanguageChange(event.target.value)}
+          >
+            <option value="auto">Auto-detect</option>
+            <option value="en">English</option>
+            <option value="es">Spanish</option>
+            <option value="fr">French</option>
+            <option value="de">German</option>
+            <option value="it">Italian</option>
+            <option value="pt">Portuguese</option>
+            <option value="zh">Chinese</option>
+          </select>
+        </div>
+
         <div className={roomStyles.sidebarCard}>
           <div className={roomStyles.sidebarCardText}>
             <span className={roomStyles.sidebarCardLabel}>Speaker labels</span>
@@ -426,22 +472,6 @@ function CaptionsPanel({
               <span className={roomStyles.sidebarSwitchThumb} />
             </span>
           </label>
-        </div>
-        <div className={roomStyles.sidebarCard}>
-          <div className={roomStyles.sidebarCardText}>
-            <span className={roomStyles.sidebarCardLabel}>Caption language</span>
-            <span className={roomStyles.sidebarCardHint}>Auto-detect or choose a language.</span>
-          </div>
-          <select
-            className={roomStyles.sidebarSelect}
-            value={captionLanguage}
-            onChange={(event) => setCaptionLanguage(event.target.value)}
-          >
-            <option value="auto">Auto-detect</option>
-            <option value="en">English</option>
-            <option value="es">Spanish</option>
-            <option value="fr">French</option>
-          </select>
         </div>
       </div>
     </div>

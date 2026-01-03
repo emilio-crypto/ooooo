@@ -166,6 +166,8 @@ export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
           const isMicEnabled = participant.isMicrophoneEnabled;
           const isCameraEnabled = participant.isCameraEnabled;
           const isAudioMuted = mutedParticipants.has(participant.identity);
+          const fullName = (participant.name || participant.identity || 'Guest').trim() || 'Guest';
+          const shortName = fullName.slice(0, 7);
           
           const handleRemoteMute = async (trackSource: Track.Source, muted: boolean) => {
             if (isLocal) return; // Don't mute self via API (let local controls handle it)
@@ -195,8 +197,8 @@ export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
                 {(participant.name || participant.identity).charAt(0).toUpperCase()}
               </div>
               <div className={styles.participantInfo}>
-                <span className={styles.participantName}>
-                  {participant.name || participant.identity}
+                <span className={styles.participantName} title={fullName}>
+                  {shortName}
                   {isLocal && <span className={styles.youBadge}> (You)</span>}
                 </span>
               </div>
