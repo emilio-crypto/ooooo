@@ -52,6 +52,9 @@ export function PageClientImpl(props: {
   const [preJoinChoices, setPreJoinChoices] = React.useState<LocalUserChoices | undefined>(
     undefined,
   );
+  // Loading state to prevent flash of PreJoin on refresh
+  const [isLoading, setIsLoading] = React.useState(true);
+
   const preJoinDefaults = React.useMemo(() => {
     return {
       username: '',
@@ -62,6 +65,28 @@ export function PageClientImpl(props: {
   const [connectionDetails, setConnectionDetails] = React.useState<ConnectionDetails | undefined>(
     undefined,
   );
+
+  // Restore session on mount
+  React.useEffect(() => {
+    const restoreSession = async () => {
+      try {
+        const savedSession = sessionStorage.getItem('lk_session_storage');
+        if (savedSession) {
+          const session = JSON.parse(savedSession);
+          // Only restore if it's for the same room
+          if (session.roomName === props.roomName) {
+            setConnectionDetails(session.connectionDetails);
+            setPreJoinChoices(session.userChoices);
+          }
+        }
+      } catch (error) {
+        console.error('Failed to restore session:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    restoreSession();
+  }, [props.roomName]);
 
   const handlePreJoinSubmit = React.useCallback(async (values: LocalUserChoices) => {
     setPreJoinChoices(values);
@@ -74,8 +99,25 @@ export function PageClientImpl(props: {
     const connectionDetailsResp = await fetch(url.toString());
     const connectionDetailsData = await connectionDetailsResp.json();
     setConnectionDetails(connectionDetailsData);
-  }, []);
+    
+    // Save to session storage
+    sessionStorage.setItem('lk_session_storage', JSON.stringify({
+      roomName: props.roomName,
+      connectionDetails: connectionDetailsData,
+      userChoices: values,
+      timestamp: Date.now(),
+    }));
+  }, [props.roomName, props.region]);
+  
   const handlePreJoinError = React.useCallback((e: any) => console.error(e), []);
+
+  if (isLoading) {
+    return (
+      <div className={roomStyles.videoPlaceholder}>
+        Loading...
+      </div>
+    );
+  }
 
   return (
     <main data-lk-theme="default" className="lk-room-container">
