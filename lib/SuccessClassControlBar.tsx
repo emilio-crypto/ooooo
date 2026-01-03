@@ -221,8 +221,12 @@ export function SuccessClassControlBar({
   const [audioDevices, setAudioDevices] = React.useState<MediaDeviceInfo[]>([]);
   const [selectedAudioDevice, setSelectedAudioDevice] = React.useState<string>('');
   const [isMicMenuOpen, setIsMicMenuOpen] = React.useState(false);
+  const [speakerDevices, setSpeakerDevices] = React.useState<MediaDeviceInfo[]>([]);
+  const [selectedSpeakerDevice, setSelectedSpeakerDevice] = React.useState<string>('');
+  const [isSpeakerMenuOpen, setIsSpeakerMenuOpen] = React.useState(false);
   const screenShareMenuRef = React.useRef<HTMLDivElement | null>(null);
   const micMenuRef = React.useRef<HTMLDivElement | null>(null);
+  const speakerMenuRef = React.useRef<HTMLDivElement | null>(null);
 
   // Sync state with actual track status
   React.useEffect(() => {
@@ -270,6 +274,12 @@ export function SuccessClassControlBar({
         if (!selectedAudioDevice && audioInputs.length > 0) {
           setSelectedAudioDevice(audioInputs[0].deviceId);
         }
+        // Also get audio outputs (speakers)
+        const audioOutputs = devices.filter(d => d.kind === 'audiooutput');
+        setSpeakerDevices(audioOutputs);
+        if (!selectedSpeakerDevice && audioOutputs.length > 0) {
+          setSelectedSpeakerDevice(audioOutputs[0].deviceId);
+        }
       } catch (error) {
         console.error('Failed to enumerate audio devices:', error);
       }
@@ -277,7 +287,7 @@ export function SuccessClassControlBar({
     getDevices();
     navigator.mediaDevices.addEventListener('devicechange', getDevices);
     return () => navigator.mediaDevices.removeEventListener('devicechange', getDevices);
-  }, [selectedAudioDevice]);
+  }, [selectedAudioDevice, selectedSpeakerDevice]);
 
   // Close mic menu on outside click
   React.useEffect(() => {
@@ -290,6 +300,18 @@ export function SuccessClassControlBar({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isMicMenuOpen]);
+
+  // Close speaker menu on outside click
+  React.useEffect(() => {
+    if (!isSpeakerMenuOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (speakerMenuRef.current && !speakerMenuRef.current.contains(event.target as Node)) {
+        setIsSpeakerMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isSpeakerMenuOpen]);
 
   const switchAudioDevice = async (deviceId: string) => {
     setSelectedAudioDevice(deviceId);
@@ -584,14 +606,50 @@ export function SuccessClassControlBar({
         </button>
       )}
 
-      {/* Speaker */}
-      <button
-        className={`${styles.controlButton} ${isAppMuted ? styles.controlButtonMuted : styles.controlButtonActive}`}
-        onClick={() => setIsAppMuted((prev) => !prev)}
-        title={isAppMuted ? 'Unmute app audio' : 'Mute app audio'}
-      >
-        {isAppMuted ? <SpeakerOffIcon /> : <SpeakerIcon />}
-      </button>
+      {/* Speaker with Device Selector */}
+      <div className={styles.screenShareWrapper} ref={speakerMenuRef}>
+        <button
+          className={`${styles.controlButton} ${isAppMuted ? styles.controlButtonMuted : styles.controlButtonActive}`}
+          onClick={() => setIsAppMuted((prev) => !prev)}
+          title={isAppMuted ? 'Unmute app audio' : 'Mute app audio'}
+        >
+          {isAppMuted ? <SpeakerOffIcon /> : <SpeakerIcon />}
+        </button>
+        <button
+          className={styles.deviceSelectorTrigger}
+          onClick={() => setIsSpeakerMenuOpen((prev) => !prev)}
+          title="Select speaker"
+          aria-expanded={isSpeakerMenuOpen}
+          aria-haspopup="listbox"
+        >
+          <ChevronDownIcon />
+        </button>
+        {isSpeakerMenuOpen && speakerDevices.length > 0 && (
+          <div className={styles.deviceMenu} role="listbox" aria-label="Select Speaker">
+            {speakerDevices.map((device) => (
+              <button
+                key={device.deviceId}
+                className={`${styles.deviceOption} ${selectedSpeakerDevice === device.deviceId ? styles.deviceOptionActive : ''}`}
+                onClick={async () => {
+                  setSelectedSpeakerDevice(device.deviceId);
+                  setIsSpeakerMenuOpen(false);
+                  try {
+                    await room.switchActiveDevice('audiooutput', device.deviceId);
+                    toast.success(`Switched to ${device.label || 'new speaker'}`);
+                  } catch (error) {
+                    console.error('Failed to switch speaker:', error);
+                    toast.error('Failed to switch speaker');
+                  }
+                }}
+                role="option"
+                aria-selected={selectedSpeakerDevice === device.deviceId}
+              >
+                {device.label || `Speaker ${speakerDevices.indexOf(device) + 1}`}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className={styles.divider} />
 
