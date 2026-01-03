@@ -8,16 +8,15 @@ import { RecordingIndicator } from '@/lib/RecordingIndicator';
 import { ConnectionDetails } from '@/lib/types';
 import { SuccessClassControlBar } from '@/lib/SuccessClassControlBar';
 import { ParticipantsPanel } from '@/lib/ParticipantsPanel';
+import { ChatPanel } from '@/lib/ChatPanel';
 import roomStyles from '@/styles/SuccessClass.module.css';
 import {
-  formatChatMessageLinks,
   LocalUserChoices,
   PreJoin,
   RoomContext,
   GridLayout,
   ParticipantTile,
   useTracks,
-  Chat,
   RoomAudioRenderer,
   ConnectionStateToast,
 } from '@livekit/components-react';
@@ -109,7 +108,7 @@ function VideoConferenceComponent(props: {
   const e2eeEnabled = !!(e2eePassphrase && worker);
 
   const [e2eeSetupComplete, setE2eeSetupComplete] = React.useState(false);
-  const [sidebarTab, setSidebarTab] = React.useState<'participants' | 'chat'>('participants');
+  const [sidebarTab, setSidebarTab] = React.useState<'trainor' | 'chat'>('trainor');
 
   const roomOptions = React.useMemo((): RoomOptions => {
     let videoCodec: VideoCodec | undefined = props.options.codec ? props.options.codec : 'vp9';
@@ -241,10 +240,10 @@ function VideoConferenceComponent(props: {
         <div className={roomStyles.chatPanel}>
           <div className={roomStyles.sidebarTabs}>
             <button 
-              className={`${roomStyles.sidebarTab} ${sidebarTab === 'participants' ? roomStyles.sidebarTabActive : ''}`}
-              onClick={() => setSidebarTab('participants')}
+              className={`${roomStyles.sidebarTab} ${sidebarTab === 'trainor' ? roomStyles.sidebarTabActive : ''}`}
+              onClick={() => setSidebarTab('trainor')}
             >
-              Participants
+              Trainor
             </button>
             <button 
               className={`${roomStyles.sidebarTab} ${sidebarTab === 'chat' ? roomStyles.sidebarTabActive : ''}`}
@@ -254,17 +253,17 @@ function VideoConferenceComponent(props: {
             </button>
           </div>
           <div className={roomStyles.sidebarContent}>
-            {sidebarTab === 'participants' ? (
+            {sidebarTab === 'trainor' ? (
               <ParticipantsPanel />
             ) : (
-              <Chat messageFormatter={formatChatMessageLinks} />
+              <ChatPanel />
             )}
           </div>
         </div>
         
         {/* Custom control bar */}
         <SuccessClassControlBar 
-          onChatToggle={() => setSidebarTab(sidebarTab === 'chat' ? 'participants' : 'chat')}
+          onChatToggle={() => setSidebarTab(sidebarTab === 'chat' ? 'trainor' : 'chat')}
           isChatOpen={sidebarTab === 'chat'}
         />
         

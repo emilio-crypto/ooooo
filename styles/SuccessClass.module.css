@@ -298,5 +298,62 @@
 .sidebarContent {
   flex: 1;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
+
+/* Chat wrapper to match participants styling */
+.chatWrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.chatWrapper :global(.lk-chat) {
+  background: transparent;
+  border: none;
+  height: 100%;
+}
+
+.chatWrapper :global(.lk-chat-messages) {
+  padding: 0.5rem;
+}
+
+.chatWrapper :global(.lk-chat-entry) {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  margin-bottom: 0.5rem;
+  padding: 0.75rem;
+}
+
+.chatWrapper :global(.lk-chat-form) {
+  padding: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.chatWrapper :global(.lk-chat-form-input) {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  color: #fff;
+  padding: 0.75rem;
+}
+
+.chatWrapper :global(.lk-chat-form-input)::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.chatWrapper :global(.lk-chat-form-button) {
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  padding: 0.75rem 1rem;
+}
+
+.chatWrapper :global(.lk-chat-form-button):hover {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+}
+
 
