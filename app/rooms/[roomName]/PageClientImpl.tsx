@@ -316,14 +316,7 @@ function VideoGrid() {
   // If no tracks to show, display a placeholder
   if (filteredTracks.length === 0) {
     return (
-      <div style={{ 
-        height: '100%', 
-        display: 'flex', 
-        alignItems: 'center', 
-        justifyContent: 'center',
-        color: 'rgba(255, 255, 255, 0.5)',
-        fontSize: '0.875rem'
-      }}>
+      <div className={roomStyles.videoPlaceholder}>
         Your camera will appear here
       </div>
     );
