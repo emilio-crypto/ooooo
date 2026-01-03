@@ -51,6 +51,21 @@ const ScreenShareIcon = () => (
   </svg>
 );
 
+const SpeakerIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+    <path d="M15 9a4 4 0 0 1 0 6" />
+    <path d="M18 6a7 7 0 0 1 0 12" />
+  </svg>
+);
+
+const SpeakerOffIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+    <line x1="22" y1="2" x2="2" y2="22" />
+  </svg>
+);
+
 const CaptionsIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -161,6 +176,7 @@ export function SuccessClassControlBar({
   const [isScreenSharing, setIsScreenSharing] = React.useState(false);
   const [isScreenShareMenuOpen, setIsScreenShareMenuOpen] = React.useState(false);
   const [shareAudioEnabled, setShareAudioEnabled] = React.useState(false);
+  const [isAppMuted, setIsAppMuted] = React.useState(false);
   const screenShareMenuRef = React.useRef<HTMLDivElement | null>(null);
 
   // Sync state with actual track status
@@ -181,6 +197,62 @@ export function SuccessClassControlBar({
       setIsScreenShareMenuOpen(false);
     }
   }, [isScreenSharing]);
+
+  const applyAppMute = React.useCallback(
+    (elements: HTMLMediaElement[]) => {
+      elements.forEach((element) => {
+        if (isAppMuted) {
+          if (element.dataset.appMuted !== 'true') {
+            element.dataset.appMutedPrev = element.muted ? '1' : '0';
+            element.dataset.appMuted = 'true';
+          }
+          element.muted = true;
+          return;
+        }
+        if (element.dataset.appMuted === 'true') {
+          const wasMuted = element.dataset.appMutedPrev === '1';
+          element.muted = wasMuted;
+          delete element.dataset.appMuted;
+          delete element.dataset.appMutedPrev;
+        }
+      });
+    },
+    [isAppMuted]
+  );
+
+  React.useEffect(() => {
+    const mediaElements = Array.from(document.querySelectorAll('audio, video')) as HTMLMediaElement[];
+    applyAppMute(mediaElements);
+
+    if (!isAppMuted) {
+      return;
+    }
+
+    const observer = new MutationObserver((mutations) => {
+      const newlyAdded: HTMLMediaElement[] = [];
+      mutations.forEach((mutation) => {
+        mutation.addedNodes.forEach((node) => {
+          if (!(node instanceof HTMLElement)) {
+            return;
+          }
+          if (node instanceof HTMLMediaElement) {
+            newlyAdded.push(node);
+          }
+          node.querySelectorAll?.('audio, video').forEach((child) => {
+            if (child instanceof HTMLMediaElement) {
+              newlyAdded.push(child);
+            }
+          });
+        });
+      });
+      if (newlyAdded.length > 0) {
+        applyAppMute(newlyAdded);
+      }
+    });
+
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [applyAppMute, isAppMuted]);
 
   React.useEffect(() => {
     if (!isScreenShareMenuOpen) {
@@ -344,6 +416,15 @@ export function SuccessClassControlBar({
           </div>
         )}
       </div>
+
+      {/* Speaker */}
+      <button
+        className={`${styles.controlButton} ${isAppMuted ? styles.controlButtonMuted : styles.controlButtonActive}`}
+        onClick={() => setIsAppMuted((prev) => !prev)}
+        title={isAppMuted ? 'Unmute app audio' : 'Mute app audio'}
+      >
+        {isAppMuted ? <SpeakerOffIcon /> : <SpeakerIcon />}
+      </button>
 
       <div className={styles.divider} />
 

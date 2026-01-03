@@ -142,6 +142,27 @@ export default function DeveloperDocsPage() {
             </div>
             <p>AI assistant powered by Ollama Cloud.</p>
           </article>
+          <article className={styles.endpointCard}>
+            <div className={styles.endpointHeader}>
+              <span className={styles.methodGet}>GET</span>
+              <span className={styles.path}>/api/transcription/stream</span>
+            </div>
+            <p>SSE stream for real-time transcription. Requires <code>meetingId</code> query param.</p>
+          </article>
+          <article className={styles.endpointCard}>
+            <div className={styles.endpointHeader}>
+              <span className={styles.method}>POST</span>
+              <span className={styles.path}>/api/transcription/stream</span>
+            </div>
+            <p>Publish transcript segments to all stream listeners.</p>
+          </article>
+          <article className={styles.endpointCard}>
+            <div className={styles.endpointHeader}>
+              <span className={styles.method}>POST</span>
+              <span className={styles.path}>/api/transcription/save</span>
+            </div>
+            <p>Save transcript segments to Supabase database.</p>
+          </article>
         </div>
       </section>
 
@@ -203,6 +224,81 @@ DEEPGRAM_API_KEY=...`}
             <h3>500</h3>
             <p>Unexpected server error. Check logs for details.</p>
           </article>
+        </div>
+      </section>
+
+      <section className={styles.section} id="transcription-stream">
+        <div className={styles.sectionHeader}>
+          <h2>Real-time Transcription Stream</h2>
+          <p>
+            Connect to live transcription using Server-Sent Events (SSE). Perfect for
+            building custom caption UIs or integrating with external services.
+          </p>
+        </div>
+        <div className={styles.callout}>
+          <h3>Message Format</h3>
+          <p>Each SSE message contains a JSON payload:</p>
+        </div>
+        <div className={styles.codeBlock}>
+          <pre>
+            <code>
+{`{
+  "type": "transcript",
+  "meetingId": "room-abc-123",
+  "speakerId": "participant-xyz",
+  "speakerName": "John Doe",
+  "text": "Hello everyone!",
+  "timestamp": 1704355200000,
+  "isFinal": true,
+  "language": "en"
+}`}
+            </code>
+          </pre>
+        </div>
+        <div className={styles.callout}>
+          <h3>JavaScript Client Example</h3>
+          <p>Subscribe to real-time transcripts:</p>
+        </div>
+        <div className={styles.codeBlock}>
+          <pre>
+            <code>
+{`const meetingId = 'your-meeting-id';
+const eventSource = new EventSource(
+  \`/api/transcription/stream?meetingId=\${meetingId}\`
+);
+
+eventSource.onmessage = (event) => {
+  const data = JSON.parse(event.data);
+  console.log(\`[\${data.speakerName}]: \${data.text}\`);
+};
+
+eventSource.onerror = () => {
+  console.error('Connection lost, reconnecting...');
+};`}
+            </code>
+          </pre>
+        </div>
+        <div className={styles.callout}>
+          <h3>Publishing Transcripts</h3>
+          <p>Send transcript segments to all listeners:</p>
+        </div>
+        <div className={styles.codeBlock}>
+          <pre>
+            <code>
+{`fetch('/api/transcription/stream', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    meetingId: 'room-abc-123',
+    speakerId: 'local-participant',
+    speakerName: 'Jane Doe',
+    text: 'This is a transcription segment.',
+    isFinal: true,
+    language: 'en'
+  })
+});`}
+            </code>
+          </pre>
         </div>
       </section>
 
