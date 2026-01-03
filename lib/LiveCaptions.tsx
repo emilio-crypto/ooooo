@@ -18,6 +18,7 @@ type LiveCaptionsProps = {
   engine: 'deepgram' | 'webspeech';
   language: string;
   audioSource: 'auto' | 'microphone' | 'screen';
+  onEngineFallback?: (engine: 'deepgram') => void;
   onTranscriptSegment?: (segment: TranscriptSegment) => void;
 };
 
@@ -29,7 +30,15 @@ declare global {
   }
 }
 
-export function LiveCaptions({ room, enabled, engine, language, audioSource, onTranscriptSegment }: LiveCaptionsProps) {
+export function LiveCaptions({
+  room,
+  enabled,
+  engine,
+  language,
+  audioSource,
+  onEngineFallback,
+  onTranscriptSegment,
+}: LiveCaptionsProps) {
   const [caption, setCaption] = React.useState('');
   const [statusMessage, setStatusMessage] = React.useState('');
   const [lastUpdateAt, setLastUpdateAt] = React.useState<number | null>(null);
@@ -45,6 +54,7 @@ export function LiveCaptions({ room, enabled, engine, language, audioSource, onT
   const engineRef = React.useRef(engine);
   const audioSourceRef = React.useRef(audioSource);
   const inFlightRef = React.useRef(false);
+  const fallbackTriggeredRef = React.useRef(false);
 
   // Sync refs
   React.useEffect(() => {
@@ -57,6 +67,25 @@ export function LiveCaptions({ room, enabled, engine, language, audioSource, onT
       setLastUpdateAt(null);
     }
   }, [enabled, engine, audioSource]);
+
+  React.useEffect(() => {
+    if (engine !== 'webspeech') {
+      fallbackTriggeredRef.current = false;
+    }
+  }, [engine]);
+
+  const triggerFallback = React.useCallback(
+    (reason: string) => {
+      if (fallbackTriggeredRef.current || engineRef.current !== 'webspeech') {
+        return;
+      }
+      fallbackTriggeredRef.current = true;
+      console.warn('Web Speech failed, falling back to Deepgram:', reason);
+      setStatusMessage('Web Speech unavailable. Switching to Deepgram...');
+      onEngineFallback?.('deepgram');
+    },
+    [onEngineFallback],
+  );
 
   React.useEffect(() => {
     if (!room || !enabled) {
@@ -206,7 +235,7 @@ export function LiveCaptions({ room, enabled, engine, language, audioSource, onT
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      console.warn('Web Speech API not supported');
+      triggerFallback('api_unavailable');
       return;
     }
 
@@ -247,6 +276,8 @@ export function LiveCaptions({ room, enabled, engine, language, audioSource, onT
 
     recognition.onerror = (event: any) => {
       console.warn('Speech recognition error', event.error);
+      recognition.stop();
+      triggerFallback(event.error || 'unknown_error');
     };
 
     recognition.start();
@@ -255,7 +286,7 @@ export function LiveCaptions({ room, enabled, engine, language, audioSource, onT
       recognition.stop();
       recognitionRef.current = null;
     };
-  }, [enabled, engine, language, onTranscriptSegment]);
+  }, [enabled, engine, language, onTranscriptSegment, triggerFallback]);
 
   // Cleanup timeout
   React.useEffect(() => {

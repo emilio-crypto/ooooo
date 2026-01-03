@@ -171,7 +171,7 @@ function VideoConferenceComponent(props: {
     codec: VideoCodec;
   };
 }) {
-  const keyProvider = new ExternalE2EEKeyProvider();
+  const keyProvider = React.useMemo(() => new ExternalE2EEKeyProvider(), []);
   const { worker, e2eePassphrase } = useSetupE2EE();
   const e2eeEnabled = !!(e2eePassphrase && worker);
 
@@ -179,8 +179,8 @@ function VideoConferenceComponent(props: {
   const [e2eeSetupComplete, setE2eeSetupComplete] = React.useState(false);
   const [activeSidebarPanel, setActiveSidebarPanel] = React.useState<SidebarPanel>('participants');
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
-  const [captionsEnabled, setCaptionsEnabled] = React.useState(false);
-  const [captionEngine, setCaptionEngine] = React.useState<'deepgram' | 'webspeech'>('deepgram');
+  const [captionsEnabled, setCaptionsEnabled] = React.useState(true);
+  const [captionEngine, setCaptionEngine] = React.useState<'deepgram' | 'webspeech'>('webspeech');
   const [captionLanguage, setCaptionLanguage] = React.useState('auto');
   const [captionAudioSource, setCaptionAudioSource] = React.useState<'auto' | 'microphone' | 'screen'>('auto');
   const [transcriptSegments, setTranscriptSegments] = React.useState<TranscriptSegment[]>([]);
@@ -214,9 +214,9 @@ function VideoConferenceComponent(props: {
       e2ee: keyProvider && worker && e2eeEnabled ? { keyProvider, worker } : undefined,
       singlePeerConnection: true,
     };
-  }, [props.userChoices, props.options.hq, props.options.codec]);
+  }, [e2eeEnabled, keyProvider, worker, props.userChoices, props.options.hq, props.options.codec]);
 
-  const room = React.useMemo(() => new Room(roomOptions), []);
+  const room = React.useMemo(() => new Room(roomOptions), [roomOptions]);
 
   React.useEffect(() => {
     if (e2eeEnabled) {
@@ -238,7 +238,7 @@ function VideoConferenceComponent(props: {
     } else {
       setE2eeSetupComplete(true);
     }
-  }, [e2eeEnabled, room, e2eePassphrase]);
+  }, [e2eeEnabled, room, e2eePassphrase, keyProvider]);
 
   const connectOptions = React.useMemo((): RoomConnectOptions => {
     return {
@@ -293,7 +293,16 @@ function VideoConferenceComponent(props: {
       room.off(RoomEvent.EncryptionError, handleEncryptionError);
       room.off(RoomEvent.MediaDevicesError, handleError);
     };
-  }, [e2eeSetupComplete, room, props.connectionDetails, props.userChoices]);
+  }, [
+    e2eeSetupComplete,
+    room,
+    props.connectionDetails,
+    props.userChoices,
+    connectOptions,
+    handleOnLeave,
+    handleEncryptionError,
+    handleError,
+  ]);
 
   const lowPowerMode = useLowCPUOptimizer(room);
 
@@ -396,6 +405,7 @@ function VideoConferenceComponent(props: {
               engine={captionEngine}
               language={captionLanguage}
               audioSource={captionAudioSource}
+              onEngineFallback={setCaptionEngine}
               onTranscriptSegment={handleTranscriptSegment}
             />
           </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
+import Image from 'next/image';
 import React, { Suspense, useState } from 'react';
 import { encodePassphrase, generateRoomId, randomString } from '@/lib/client-utils';
 import styles from '../styles/Home.module.css';
@@ -195,7 +196,13 @@ export default function Page() {
     <>
       <main className={styles.main} data-lk-theme="default">
         <div className="header">
-          <img src="/images/success-class-logo.svg" alt="Success Class" width="360" height="45" />
+          <Image
+            src="/images/success-class-logo.svg"
+            alt="Success Class"
+            width={360}
+            height={45}
+            priority
+          />
           <h2>
             Video conferencing for education, powered by{' '}
             <a href="https://eburon.ai" rel="noopener">
