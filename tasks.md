@@ -233,3 +233,18 @@ End log:
 - Timestamp: Sun Jan 4 04:41:00 PST 2026
 - Changed: Updated LiveCaptions.tsx and API route to support dual engines and VAD.
 - Status: DONE
+
+Task ID: T-0014
+Title: Fix Runtime Crash and A11y
+Status: DONE
+
+Start log:
+
+- Timestamp: Sun Jan 4 04:55:00 PST 2026
+- Plan: Disable video placeholder to fix crash. Add title to selects for A11y.
+
+End log:
+
+- Timestamp: Sun Jan 4 04:55:00 PST 2026
+- Changed: Updated PageClientImpl.tsx (VideoGrid placeholder false, added select titles).
+- Status: DONE

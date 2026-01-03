@@ -177,6 +177,12 @@ export function SuccessClassControlBar({
   }, [localParticipant]);
 
   React.useEffect(() => {
+    if (isScreenSharing) {
+      setIsScreenShareMenuOpen(false);
+    }
+  }, [isScreenSharing]);
+
+  React.useEffect(() => {
     if (!isScreenShareMenuOpen) {
       return;
     }

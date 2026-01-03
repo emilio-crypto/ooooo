@@ -435,6 +435,7 @@ function CaptionsPanel({
             <span className={roomStyles.sidebarCardHint}>Service provider.</span>
           </div>
           <select
+            title="Caption Engine"
             aria-label="Caption Engine"
             className={roomStyles.sidebarSelect}
             value={captionEngine}
@@ -451,6 +452,7 @@ function CaptionsPanel({
             <span className={roomStyles.sidebarCardHint}>Auto-detect or choose a language.</span>
           </div>
           <select
+            title="Caption Language"
             aria-label="Caption Language"
             className={roomStyles.sidebarSelect}
             value={captionLanguage}
@@ -540,6 +542,7 @@ function SettingsPanel() {
             <span className={roomStyles.sidebarCardHint}>Balance clarity and bandwidth.</span>
           </div>
           <select
+            title="Video Quality"
             aria-label="Video Quality"
             className={roomStyles.sidebarSelect}
             value={videoQuality}
@@ -606,6 +609,7 @@ function TranslatorPanel() {
             <span className={roomStyles.sidebarCardHint}>Choose your translation language.</span>
           </div>
           <select
+            title="Target Language"
             aria-label="Target Language"
             className={roomStyles.sidebarSelect}
             value={targetLanguage}
@@ -625,7 +629,7 @@ function TranslatorPanel() {
 function VideoGrid() {
   const tracks = useTracks(
     [
-      { source: Track.Source.Camera, withPlaceholder: true },
+      { source: Track.Source.Camera, withPlaceholder: false },
       { source: Track.Source.ScreenShare, withPlaceholder: false },
     ],
     { onlySubscribed: false },
