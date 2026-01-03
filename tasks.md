@@ -193,3 +193,16 @@ End log:
 - Timestamp: Sun Jan  4 04:06:33 PST 2026
 - Changed: Refactored CameraSettings.tsx to eliminate expression-based ARIA attributes and inline style warnings.
 - Status: DONE
+
+Task ID: T-0012
+Title: Final Commit
+Status: DONE
+
+Start log:
+- Timestamp: Sun Jan  4 04:25:33 PST 2026
+- Plan: Commit all changes including LiveCaptions.
+
+End log:
+- Timestamp: Sun Jan  4 04:25:33 PST 2026
+- Changed: Added LiveCaptions.tsx, Transcription API, and CameraSettings refactor.
+- Status: DONE
