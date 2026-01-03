@@ -2,98 +2,137 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.75rem;
-  padding: 1rem 1.5rem;
-  background: rgba(0, 0, 0, 0.7);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  border-radius: 16px;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: rgba(20, 20, 20, 0.95);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
   position: fixed;
-  bottom: 1.5rem;
+  bottom: 1rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 100;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+/* Mobile responsive */
+@media (max-width: 640px) {
+  .controlBar {
+    gap: 0.25rem;
+    padding: 0.5rem;
+    bottom: 0.5rem;
+    border-radius: 8px;
+    width: calc(100% - 1rem);
+    max-width: 400px;
+  }
 }
 
 .controlButton {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   border: none;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
   color: #fff;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.15s ease;
+}
+
+/* Mobile responsive buttons */
+@media (max-width: 640px) {
+  .controlButton {
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+  }
+  
+  .controlButton svg {
+    width: 18px;
+    height: 18px;
+  }
 }
 
 .controlButton:hover {
-  background: rgba(255, 255, 255, 0.2);
-  transform: scale(1.05);
+  background: rgba(255, 255, 255, 0.15);
+  transform: translateY(-2px);
 }
 
 .controlButton:active {
-  transform: scale(0.95);
+  transform: translateY(0);
 }
 
 .controlButton svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
 }
 
-/* Active (enabled) state */
+/* Active (enabled) state - green for on */
 .controlButtonActive {
-  background: #22c55e;
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
 }
 
 .controlButtonActive:hover {
-  background: #16a34a;
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
 }
 
 /* Muted/disabled state */
 .controlButtonMuted {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .controlButtonMuted svg {
-  opacity: 0.7;
+  opacity: 0.5;
 }
 
-/* Leave button */
+/* Leave button - red */
 .leaveButton {
-  background: #ef4444;
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
 }
 
 .leaveButton:hover {
-  background: #dc2626;
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
 }
 
-/* Invite button */
+/* Invite button - green accent */
 .inviteButton {
-  background: #22c55e;
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
 }
 
 .inviteButton:hover {
-  background: #16a34a;
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
 }
 
-/* Chat active state */
+/* Chat active state - blue */
 .chatActive {
-  background: #3b82f6;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
 }
 
 .chatActive:hover {
-  background: #2563eb;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
 }
 
 /* Divider between control groups */
 .divider {
   width: 1px;
-  height: 32px;
-  background: rgba(255, 255, 255, 0.2);
+  height: 24px;
+  background: rgba(255, 255, 255, 0.15);
   margin: 0 0.25rem;
+}
+
+@media (max-width: 640px) {
+  .divider {
+    height: 20px;
+    margin: 0 0.125rem;
+  }
 }
 
 /* Room layout */
@@ -101,11 +140,18 @@
   display: grid;
   place-items: center;
   height: 100%;
+  padding: 1rem;
 }
 
 .videoGridContainer {
-  height: calc(100% - 100px);
+  height: calc(100% - 80px);
   position: relative;
+}
+
+@media (max-width: 640px) {
+  .videoGridContainer {
+    height: calc(100% - 70px);
+  }
 }
 
 .chatPanel {
@@ -114,7 +160,16 @@
   top: 0;
   bottom: 0;
   width: 320px;
-  background: rgba(0, 0, 0, 0.9);
+  background: rgba(15, 15, 15, 0.98);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
   border-left: 1px solid rgba(255, 255, 255, 0.1);
   z-index: 50;
+}
+
+@media (max-width: 768px) {
+  .chatPanel {
+    width: 100%;
+    border-left: none;
+  }
 }

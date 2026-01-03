@@ -7,6 +7,7 @@ import { KeyboardShortcuts } from '@/lib/KeyboardShortcuts';
 import { RecordingIndicator } from '@/lib/RecordingIndicator';
 import { ConnectionDetails } from '@/lib/types';
 import { SuccessClassControlBar } from '@/lib/SuccessClassControlBar';
+import roomStyles from '@/styles/SuccessClass.module.css';
 import {
   formatChatMessageLinks,
   LocalUserChoices,
@@ -74,9 +75,9 @@ export function PageClientImpl(props: {
   const handlePreJoinError = React.useCallback((e: any) => console.error(e), []);
 
   return (
-    <main data-lk-theme="default" style={{ height: '100%' }}>
+    <main data-lk-theme="default" className="lk-room-container">
       {connectionDetails === undefined || preJoinChoices === undefined ? (
-        <div style={{ display: 'grid', placeItems: 'center', height: '100%' }}>
+        <div className={roomStyles.preJoinContainer}>
           <PreJoin
             defaults={preJoinDefaults}
             onSubmit={handlePreJoinSubmit}
@@ -231,22 +232,13 @@ function VideoConferenceComponent(props: {
         <ConnectionStateToast />
         
         {/* Main video grid */}
-        <div style={{ height: 'calc(100% - 100px)', position: 'relative' }}>
+        <div className={roomStyles.videoGridContainer}>
           <VideoGrid />
         </div>
         
         {/* Chat panel */}
         {isChatOpen && (
-          <div style={{
-            position: 'fixed',
-            right: 0,
-            top: 0,
-            bottom: 0,
-            width: '320px',
-            background: 'rgba(0, 0, 0, 0.9)',
-            borderLeft: '1px solid rgba(255, 255, 255, 0.1)',
-            zIndex: 50,
-          }}>
+          <div className={roomStyles.chatPanel}>
             <Chat messageFormatter={formatChatMessageLinks} />
           </div>
         )}
