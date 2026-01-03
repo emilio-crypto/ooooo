@@ -293,3 +293,18 @@ End log:
 - Timestamp: Sun Jan 4 05:10:00 PST 2026
 - Changed: PageClientImpl handling of audio source state; LiveCaptions consuming audio source.
 - Status: DONE
+
+Task ID: T-0018
+Title: Implement Save Transcription
+Status: DONE
+
+Start log:
+
+- Timestamp: Sun Jan 4 05:25:00 PST 2026
+- Plan: Frontend collection of transcripts, Save button, Backend API to insert into Supabase.
+
+End log:
+
+- Timestamp: Sun Jan 4 05:25:00 PST 2026
+- Changed: LiveCaptions.tsx, PageClientImpl.tsx, api/transcription/save/route.ts.
+- Status: DONE

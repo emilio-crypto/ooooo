@@ -16,12 +16,20 @@ import {
   LocalUserChoices,
   PreJoin,
   RoomContext,
+  LayoutContextProvider,
   GridLayout,
+  FocusLayout,
+  FocusLayoutContainer,
   ParticipantTile,
   useTracks,
+  useCreateLayoutContext,
+  useLayoutContext,
+  usePinnedTracks,
+  isTrackReference,
   RoomAudioRenderer,
   ConnectionStateToast,
 } from '@livekit/components-react';
+import { TranscriptSegment } from '@/lib/LiveCaptions';
 import {
   ExternalE2EEKeyProvider,
   RoomOptions,
@@ -173,6 +181,8 @@ function VideoConferenceComponent(props: {
   const [captionEngine, setCaptionEngine] = React.useState<'deepgram' | 'webspeech'>('deepgram');
   const [captionLanguage, setCaptionLanguage] = React.useState('auto');
   const [captionAudioSource, setCaptionAudioSource] = React.useState<'auto' | 'microphone' | 'screen'>('auto');
+  const [transcriptSegments, setTranscriptSegments] = React.useState<TranscriptSegment[]>([]);
+  const layoutContext = useCreateLayoutContext();
 
   const roomOptions = React.useMemo((): RoomOptions => {
     let videoCodec: VideoCodec | undefined = props.options.codec ? props.options.codec : 'vp9';
@@ -291,6 +301,35 @@ function VideoConferenceComponent(props: {
     }
   }, [lowPowerMode]);
 
+  const handleTranscriptSegment = React.useCallback((segment: TranscriptSegment) => {
+    setTranscriptSegments((prev) => [...prev, segment]);
+  }, []);
+
+  const handleSaveTranscription = async () => {
+    if (transcriptSegments.length === 0) {
+      toast.error('No transcription to save');
+      return;
+    }
+    const toastId = toast.loading('Saving transcription...');
+    try {
+      const response = await fetch('/api/transcription/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          meetingId: roomName, // Use roomName as meeting ID
+          segments: transcriptSegments,
+        }),
+      });
+      if (!response.ok) {
+        throw new Error('Failed to save');
+      }
+      toast.success('Transcription saved!', { id: toastId });
+    } catch (error) {
+      console.error(error);
+      toast.error('Failed to save transcription', { id: toastId });
+    }
+  };
+
   const handleSidebarPanelToggle = (panel: SidebarPanel) => {
     setSidebarCollapsed((prevCollapsed) => {
       if (!prevCollapsed && activeSidebarPanel === panel) {
@@ -323,6 +362,8 @@ function VideoConferenceComponent(props: {
             onCaptionEngineChange={setCaptionEngine}
             captionAudioSource={captionAudioSource}
             onCaptionAudioSourceChange={setCaptionAudioSource}
+            onSaveTranscription={handleSaveTranscription}
+            transcriptCount={transcriptSegments.length}
           />
         );
       case 'settings':
@@ -339,54 +380,57 @@ function VideoConferenceComponent(props: {
       className={`lk-room-container ${roomStyles.roomLayout} ${sidebarCollapsed ? roomStyles.roomLayoutCollapsed : ''}`}
     >
       <RoomContext.Provider value={room}>
-        <KeyboardShortcuts />
-        <RoomAudioRenderer />
-        <ConnectionStateToast />
-        
-        {/* Main video grid */}
-        <div className={roomStyles.videoGridContainer}>
-          <VideoGrid />
-          <LiveCaptions 
-            room={room} 
-            enabled={captionsEnabled} 
-            engine={captionEngine}
-            language={captionLanguage}
-            audioSource={captionAudioSource}
-          />
-        </div>
-        
-        {/* Right Sidebar */}
-        <div className={`${roomStyles.chatPanel} ${sidebarCollapsed ? roomStyles.chatPanelCollapsed : ''}`}>
-          <button 
-            className={roomStyles.sidebarToggle}
-            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            title={sidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-          >
-            {sidebarCollapsed ? <ChevronLeftIcon /> : <ChevronRightIcon />}
-          </button>
-          <div className={roomStyles.sidebarContent}>
-            {renderSidebarPanel()}
+        <LayoutContextProvider value={layoutContext}>
+          <KeyboardShortcuts />
+          <RoomAudioRenderer />
+          <ConnectionStateToast />
+          
+          {/* Main video grid */}
+          <div className={roomStyles.videoGridContainer}>
+            <VideoGrid />
+            <LiveCaptions 
+              room={room} 
+              enabled={captionsEnabled} 
+              engine={captionEngine}
+              language={captionLanguage}
+              audioSource={captionAudioSource}
+              onTranscriptSegment={handleTranscriptSegment}
+            />
           </div>
-        </div>
-        
-        {/* Custom control bar */}
-        <SuccessClassControlBar 
-          onParticipantsToggle={() => handleSidebarPanelToggle('participants')}
-          onAgentToggle={() => handleSidebarPanelToggle('agent')}
-          onChatToggle={() => handleSidebarPanelToggle('chat')}
-          onCaptionsToggle={() => handleSidebarPanelToggle('captions')}
-          onTranslatorToggle={() => handleSidebarPanelToggle('translator')}
-          onSettingsToggle={() => handleSidebarPanelToggle('settings')}
-          isParticipantsOpen={!sidebarCollapsed && activeSidebarPanel === 'participants'}
-          isAgentOpen={!sidebarCollapsed && activeSidebarPanel === 'agent'}
-          isChatOpen={!sidebarCollapsed && activeSidebarPanel === 'chat'}
-          isCaptionsOpen={!sidebarCollapsed && activeSidebarPanel === 'captions'}
-          isTranslatorOpen={!sidebarCollapsed && activeSidebarPanel === 'translator'}
-          isSettingsOpen={!sidebarCollapsed && activeSidebarPanel === 'settings'}
-        />
-        
-        <DebugMode />
-        <RecordingIndicator />
+          
+          {/* Right Sidebar */}
+          <div className={`${roomStyles.chatPanel} ${sidebarCollapsed ? roomStyles.chatPanelCollapsed : ''}`}>
+            <button 
+              className={roomStyles.sidebarToggle}
+              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+              title={sidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+            >
+              {sidebarCollapsed ? <ChevronLeftIcon /> : <ChevronRightIcon />}
+            </button>
+            <div className={roomStyles.sidebarContent}>
+              {renderSidebarPanel()}
+            </div>
+          </div>
+          
+          {/* Custom control bar */}
+          <SuccessClassControlBar 
+            onParticipantsToggle={() => handleSidebarPanelToggle('participants')}
+            onAgentToggle={() => handleSidebarPanelToggle('agent')}
+            onChatToggle={() => handleSidebarPanelToggle('chat')}
+            onCaptionsToggle={() => handleSidebarPanelToggle('captions')}
+            onTranslatorToggle={() => handleSidebarPanelToggle('translator')}
+            onSettingsToggle={() => handleSidebarPanelToggle('settings')}
+            isParticipantsOpen={!sidebarCollapsed && activeSidebarPanel === 'participants'}
+            isAgentOpen={!sidebarCollapsed && activeSidebarPanel === 'agent'}
+            isChatOpen={!sidebarCollapsed && activeSidebarPanel === 'chat'}
+            isCaptionsOpen={!sidebarCollapsed && activeSidebarPanel === 'captions'}
+            isTranslatorOpen={!sidebarCollapsed && activeSidebarPanel === 'translator'}
+            isSettingsOpen={!sidebarCollapsed && activeSidebarPanel === 'settings'}
+          />
+          
+          <DebugMode />
+          <RecordingIndicator />
+        </LayoutContextProvider>
       </RoomContext.Provider>
     </div>
   );
@@ -410,6 +454,8 @@ function CaptionsPanel({
   onCaptionEngineChange: (engine: 'deepgram' | 'webspeech') => void;
   captionAudioSource: 'auto' | 'microphone' | 'screen';
   onCaptionAudioSourceChange: (source: 'auto' | 'microphone' | 'screen') => void;
+  onSaveTranscription: () => void;
+  transcriptCount: number;
 }) {
   const [speakerLabels, setSpeakerLabels] = React.useState(true);
 
@@ -515,6 +561,22 @@ function CaptionsPanel({
               <span className={roomStyles.sidebarSwitchThumb} />
             </span>
           </label>
+        </div>
+
+        <div className={roomStyles.sidebarCard}>
+          <div className={roomStyles.sidebarCardText}>
+            <span className={roomStyles.sidebarCardLabel}>Save Transcription</span>
+            <span className={roomStyles.sidebarCardHint}>
+              Saved {transcriptCount} segments.
+            </span>
+          </div>
+          <button
+            className={roomStyles.sidebarCardButton}
+            onClick={onSaveTranscription}
+            disabled={transcriptCount === 0}
+          >
+            Save to Database
+          </button>
         </div>
       </div>
     </div>
@@ -673,6 +735,7 @@ function TranslatorPanel() {
 }
 
 function VideoGrid() {
+  const layoutContext = useLayoutContext();
   const tracks = useTracks(
     [
       { source: Track.Source.Camera, withPlaceholder: false },
@@ -680,6 +743,9 @@ function VideoGrid() {
     ],
     { onlySubscribed: false },
   );
+  const focusTrack = usePinnedTracks(layoutContext)?.[0];
+  const focusTrackRef = focusTrack && isTrackReference(focusTrack) ? focusTrack : undefined;
+  const focusTrackSid = focusTrackRef?.publication?.trackSid;
 
   // Filter to only show local participant camera and any screen shares
   // Remote participants are shown in the Trainor sidebar only
@@ -692,8 +758,18 @@ function VideoGrid() {
     if (track.participant?.isLocal) {
       return true;
     }
+    if (focusTrackSid && isTrackReference(track) && track.publication.trackSid === focusTrackSid) {
+      return true;
+    }
     return false;
   });
+
+  const focusIsInGrid =
+    !!focusTrackRef &&
+    filteredTracks.some(
+      (track) => isTrackReference(track) && track.publication.trackSid === focusTrackRef.publication?.trackSid,
+    );
+  const activeFocusTrack = focusIsInGrid ? focusTrackRef : undefined;
 
   // If no tracks to show, display a placeholder
   if (filteredTracks.length === 0) {
@@ -704,9 +780,13 @@ function VideoGrid() {
     );
   }
 
-  return (
+  return !activeFocusTrack ? (
     <GridLayout tracks={filteredTracks} style={{ height: '100%' }}>
       <ParticipantTile />
     </GridLayout>
+  ) : (
+    <FocusLayoutContainer className={roomStyles.focusLayoutContainer}>
+      <FocusLayout trackRef={activeFocusTrack} />
+    </FocusLayoutContainer>
   );
 }

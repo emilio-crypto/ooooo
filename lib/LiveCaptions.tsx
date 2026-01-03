@@ -4,39 +4,39 @@ import React from 'react';
 import { LocalAudioTrack, Room, RoomEvent, Track } from 'livekit-client';
 import styles from '@/styles/SuccessClass.module.css';
 
+export type TranscriptSegment = {
+  text: string;
+  source: 'microphone' | 'screen' | 'auto';
+  timestamp: number;
+  isFinal: boolean;
+  language?: string;
+};
+
 type LiveCaptionsProps = {
   room?: Room;
   enabled: boolean;
   engine: 'deepgram' | 'webspeech';
   language: string;
   audioSource: 'auto' | 'microphone' | 'screen';
+  onTranscriptSegment?: (segment: TranscriptSegment) => void;
 };
 
-// Global type declaration for Web Speech API
-declare global {
-  interface Window {
-    SpeechRecognition: any;
-    webkitSpeechRecognition: any;
-  }
-}
-
-export function LiveCaptions({ room, enabled, engine, language, audioSource }: LiveCaptionsProps) {
+export function LiveCaptions({ room, enabled, engine, language, audioSource, onTranscriptSegment }: LiveCaptionsProps) {
   const [caption, setCaption] = React.useState('');
+  const [statusMessage, setStatusMessage] = React.useState('');
   const [lastUpdateAt, setLastUpdateAt] = React.useState<number | null>(null);
   const [audioSourceVersion, setAudioSourceVersion] = React.useState(0);
-  
+
   // Refs for managing state without re-renders during callbacks
   const recorderRef = React.useRef<MediaRecorder | null>(null);
   const streamRef = React.useRef<MediaStream | null>(null);
   const recognitionRef = React.useRef<any>(null);
-  const audioContextRef = React.useRef<AudioContext | null>(null);
-  
+
   const ownsStreamRef = React.useRef(false);
   const enabledRef = React.useRef(enabled);
   const engineRef = React.useRef(engine);
   const audioSourceRef = React.useRef(audioSource);
   const inFlightRef = React.useRef(false);
-  const isSpeakingRef = React.useRef(false);
 
   // Sync refs
   React.useEffect(() => {
@@ -45,6 +45,7 @@ export function LiveCaptions({ room, enabled, engine, language, audioSource }: L
     audioSourceRef.current = audioSource;
     if (!enabled) {
       setCaption('');
+      setStatusMessage('');
       setLastUpdateAt(null);
     }
   }, [enabled, engine, audioSource]);
@@ -70,8 +71,8 @@ export function LiveCaptions({ room, enabled, engine, language, audioSource }: L
     };
   }, [room, enabled]);
 
-  // VAD & Stream Setup Helper
-  const setupStreamAndVAD = async (): Promise<MediaStream | null> => {
+  // Stream Setup Helper
+  const setupStream = async (): Promise<MediaStream | null> => {
     let stream: MediaStream | null = null;
     let ownsStream = false;
 
@@ -89,8 +90,7 @@ export function LiveCaptions({ room, enabled, engine, language, audioSource }: L
       if (mediaStreamTrack) {
         stream = new MediaStream([mediaStreamTrack]);
       } else {
-        setCaption('Share a tab with audio to start captions.');
-        setLastUpdateAt(Date.now());
+        setStatusMessage('Share a tab with audio to start captions.');
         return null;
       }
     } else {
@@ -110,50 +110,7 @@ export function LiveCaptions({ room, enabled, engine, language, audioSource }: L
 
     ownsStreamRef.current = ownsStream;
     streamRef.current = stream;
-
-    // Setup VAD using AudioContext
-    try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (AudioCtx && stream) {
-        const audioContext = new AudioCtx();
-        audioContextRef.current = audioContext;
-        const source = audioContext.createMediaStreamSource(stream);
-        const analyser = audioContext.createAnalyser();
-        analyser.fftSize = 512;
-        source.connect(analyser);
-
-        const bufferLength = analyser.frequencyBinCount;
-        const dataArray = new Uint8Array(bufferLength);
-        
-        // VAD Loop
-        const checkVolume = () => {
-          if (!enabledRef.current || !streamRef.current) return;
-          
-          analyser.getByteFrequencyData(dataArray);
-          let sum = 0;
-          for(let i = 0; i < bufferLength; i++) {
-            sum += dataArray[i];
-          }
-          const average = sum / bufferLength;
-          // Threshold for speech detection (approximate)
-          const isSpeaking = average > 10; 
-          
-          // Simple hysteresis or immediate update
-          if (isSpeaking) {
-             isSpeakingRef.current = true;
-             // Reset speaking flag after silence? Handled by consumer checking the flag
-             // Actually, we want "was speaking recently" for chunk sending
-             setTimeout(() => { isSpeakingRef.current = false; }, 1500); 
-          }
-
-          requestAnimationFrame(checkVolume);
-        };
-        checkVolume();
-      }
-    } catch (e) {
-      console.error('VAD setup failed', e);
-    }
-
+    setStatusMessage('');
     return stream;
   };
 
@@ -166,7 +123,7 @@ export function LiveCaptions({ room, enabled, engine, language, audioSource }: L
     let cancelled = false;
 
     const startDeepgram = async () => {
-      const stream = await setupStreamAndVAD();
+      const stream = await setupStream();
       if (!stream || cancelled) return;
 
       const preferredType = 'audio/webm;codecs=opus';
@@ -177,9 +134,6 @@ export function LiveCaptions({ room, enabled, engine, language, audioSource }: L
       recorder.ondataavailable = async (event) => {
         if (!enabledRef.current || engineRef.current !== 'deepgram' || !event.data || event.data.size === 0) return;
         if (inFlightRef.current) return;
-
-        // VAD Check: Only send if speech detected recently
-        if (!isSpeakingRef.current) return;
 
         inFlightRef.current = true;
         try {
@@ -205,6 +159,13 @@ export function LiveCaptions({ room, enabled, engine, language, audioSource }: L
           if (transcript) {
             setCaption(transcript);
             setLastUpdateAt(Date.now());
+            onTranscriptSegment?.({
+              text: transcript,
+              source: audioSourceRef.current,
+              timestamp: Date.now(),
+              isFinal: true,
+              language,
+            });
           }
         } catch (error) {
           console.error('Data send failed', error);
@@ -224,10 +185,6 @@ export function LiveCaptions({ room, enabled, engine, language, audioSource }: L
       recorderRef.current = null;
       if (ownsStreamRef.current && streamRef.current) {
         streamRef.current.getTracks().forEach(t => t.stop());
-      }
-      if (audioContextRef.current) {
-        audioContextRef.current.close();
-        audioContextRef.current = null;
       }
       streamRef.current = null;
     };
@@ -265,8 +222,18 @@ export function LiveCaptions({ room, enabled, engine, language, audioSource }: L
       
       const text = finalTranscript || interimTranscript;
       if (text) {
+        setStatusMessage('');
         setCaption(text);
         setLastUpdateAt(Date.now());
+        if (finalTranscript) {
+          onTranscriptSegment?.({
+            text: finalTranscript,
+            source: audioSourceRef.current,
+            timestamp: Date.now(),
+            isFinal: true,
+            language,
+          });
+        }
       }
     };
 
@@ -294,7 +261,7 @@ export function LiveCaptions({ room, enabled, engine, language, audioSource }: L
   return (
     <div className={styles.captionsOverlay} aria-live="polite">
       <div className={styles.captionsBar}>
-        {caption || (engine === 'deepgram' && !isSpeakingRef.current ? 'Listening (Silence)...' : 'Listening...')}
+        {caption || statusMessage || 'Listening...'}
       </div>
     </div>
   );

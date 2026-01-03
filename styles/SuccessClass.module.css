@@ -13,7 +13,7 @@
   border-radius: 12px;
   border: 1px solid var(--sc-border, rgba(255, 255, 255, 0.1));
   position: fixed;
-  bottom: 1rem;
+  bottom: var(--sc-controlbar-bottom, 1rem);
   left: 50%;
   transform: translateX(-50%);
   z-index: 100;
@@ -37,6 +37,9 @@
   --sc-border: rgba(255, 255, 255, 0.08);
   --sc-border-strong: rgba(255, 255, 255, 0.16);
   --sc-muted: rgba(255, 255, 255, 0.6);
+  --sc-controlbar-height: 68px;
+  --sc-controlbar-bottom: 1rem;
+  --sc-controlbar-offset: 10px;
 }
 
 @media (max-width: 1200px) {
@@ -63,7 +66,7 @@
     gap: 0.25rem;
     row-gap: 0.35rem;
     padding: 0.5rem;
-    bottom: 0.5rem;
+    bottom: var(--sc-controlbar-bottom, 0.5rem);
     border-radius: 8px;
     width: calc(100% - 1rem);
     max-width: 400px;
@@ -318,6 +321,19 @@
   justify-content: center;
   color: rgba(255, 255, 255, 0.5);
   font-size: 0.875rem;
+}
+
+.focusLayoutContainer {
+  height: 100%;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+  padding: var(--lk-grid-gap, 0.5rem);
+}
+
+.focusLayoutContainer :global(.lk-participant-tile) {
+  height: 100%;
 }
 
 .chatPanel {
@@ -820,7 +836,7 @@
 .captionsOverlay {
   position: absolute;
   left: 50%;
-  bottom: 6rem;
+  bottom: calc(var(--sc-controlbar-bottom, 1rem) + var(--sc-controlbar-height, 68px) + var(--sc-controlbar-offset, 10px));
   transform: translateX(-50%);
   width: min(900px, 90%);
   display: flex;
@@ -848,8 +864,12 @@
 }
 
 @media (max-width: 640px) {
+  .roomLayout {
+    --sc-controlbar-height: 58px;
+    --sc-controlbar-bottom: 0.5rem;
+  }
+
   .captionsOverlay {
-    bottom: 7rem;
     width: min(520px, 92%);
   }
 

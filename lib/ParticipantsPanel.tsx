@@ -1,7 +1,16 @@
 'use client';
 
 import React from 'react';
-import { useParticipants, useLocalParticipant, RoomContext } from '@livekit/components-react';
+import {
+  useParticipants,
+  useLocalParticipant,
+  RoomContext,
+  useTracks,
+  useLayoutContext,
+  usePinnedTracks,
+  isTrackReference,
+  type TrackReference,
+} from '@livekit/components-react';
 import { Track } from 'livekit-client';
 import styles from '../styles/SuccessClass.module.css';
 
@@ -62,14 +71,49 @@ const UserRemoveIcon = () => (
   </svg>
 );
 
+const PinIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="14" height="14">
+    <path d="M12 17v5" />
+    <path d="M5 9l7-7 7 7" />
+    <path d="M5 9h14" />
+    <path d="M7 9v6l-2 2v1h14v-1l-2-2V9" />
+  </svg>
+);
+
+const PinOffIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="14" height="14">
+    <line x1="2" y1="2" x2="22" y2="22" />
+    <path d="M12 17v5" />
+    <path d="M5 9h5" />
+    <path d="M14 9h5" />
+    <path d="M7 9v4" />
+    <path d="M17 9v6l-2 2v1h4" />
+    <path d="M9 5l3-3 7 7" />
+  </svg>
+);
+
 export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
   const participants = useParticipants();
   const { localParticipant } = useLocalParticipant();
   const room = React.useContext(RoomContext);
+  const layoutContext = useLayoutContext();
+  const tracks = useTracks(
+    [
+      { source: Track.Source.Camera, withPlaceholder: false },
+      { source: Track.Source.ScreenShare, withPlaceholder: false },
+    ],
+    { onlySubscribed: false },
+  );
+  const pinnedTrack = usePinnedTracks(layoutContext)?.[0];
   
   // Track muted audio for remote participants (local mute)
   const [mutedParticipants, setMutedParticipants] = React.useState<Set<string>>(new Set());
   const [isBulkAction, setIsBulkAction] = React.useState(false);
+
+  const trackReferences = React.useMemo(
+    () => tracks.filter(isTrackReference) as TrackReference[],
+    [tracks],
+  );
 
   const toggleParticipantMute = (participantId: string) => {
     setMutedParticipants(prev => {
@@ -168,6 +212,21 @@ export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
           const isAudioMuted = mutedParticipants.has(participant.identity);
           const fullName = (participant.name || participant.identity || 'Guest').trim() || 'Guest';
           const shortName = fullName.slice(0, 7);
+          const cameraTrack = trackReferences.find(
+            (track) =>
+              track.participant.identity === participant.identity &&
+              track.source === Track.Source.Camera,
+          );
+          const screenTrack = trackReferences.find(
+            (track) =>
+              track.participant.identity === participant.identity &&
+              track.source === Track.Source.ScreenShare,
+          );
+          const pinTarget = screenTrack ?? cameraTrack;
+          const pinnedTrackSid = isTrackReference(pinnedTrack)
+            ? pinnedTrack.publication?.trackSid
+            : undefined;
+          const isPinned = pinTarget?.publication?.trackSid === pinnedTrackSid;
           
           const handleRemoteMute = async (trackSource: Track.Source, muted: boolean) => {
             if (isLocal) return; // Don't mute self via API (let local controls handle it)
@@ -203,6 +262,25 @@ export function ParticipantsPanel({ alias = 'Trainor' }: { alias?: string }) {
                 </span>
               </div>
               <div className={styles.participantControls}>
+                {pinTarget && (
+                  <button
+                    className={`${styles.participantControl} ${isPinned ? styles.controlButtonActive : ''}`}
+                    onClick={() => {
+                      if (!layoutContext?.pin?.dispatch) {
+                        return;
+                      }
+                      if (isPinned) {
+                        layoutContext.pin.dispatch({ msg: 'clear_pin' });
+                      } else {
+                        layoutContext.pin.dispatch({ msg: 'set_pin', trackReference: pinTarget });
+                      }
+                    }}
+                    title={isPinned ? 'Unpin from stage' : 'Pin to stage'}
+                  >
+                    {isPinned ? <PinOffIcon /> : <PinIcon />}
+                  </button>
+                )}
+
                 {/* Mute/Unmute audio (for remote participants) - LOCAL VOLUME */}
                 {!isLocal && (
                   <button

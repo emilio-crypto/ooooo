@@ -35,12 +35,23 @@ function normalizeModelName(model: string) {
   return model;
 }
 
+function buildModelCandidates(model: string) {
+  const normalized = normalizeModelName(model);
+  const candidates = [normalized];
+  if (normalized.endsWith('-cloud')) {
+    candidates.push(normalized.replace(/-cloud$/, ''));
+  } else if (normalized.includes(':')) {
+    candidates.push(`${normalized}-cloud`);
+  }
+  return Array.from(new Set(candidates));
+}
+
 export async function POST(request: NextRequest) {
   try {
     const apiKey = process.env.OLLAMA_API_KEY;
     const rawBaseUrl = process.env.OLLAMA_BASE_URL ?? 'https://ollama.com';
     const baseUrl = normalizeBaseUrl(rawBaseUrl);
-    const model = normalizeModelName(process.env.OLLAMA_MODEL ?? 'gpt-oss:120b');
+    const model = process.env.OLLAMA_MODEL ?? 'gpt-oss:120b';
 
     if (!apiKey) {
       return new NextResponse('OLLAMA_API_KEY is not configured', { status: 500 });
@@ -73,25 +84,41 @@ export async function POST(request: NextRequest) {
     ].join('\n');
 
     const url = new URL('/api/chat', `${baseUrl}/`);
-    const response = await fetch(url.toString(), {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model,
-        messages: [{ role: 'system', content: systemPrompt }, ...messages],
-        stream: false,
-      }),
-    });
+    const modelCandidates = buildModelCandidates(model);
+    let data: any = null;
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      return new NextResponse(errorText, { status: response.status });
+    for (const candidate of modelCandidates) {
+      const response = await fetch(url.toString(), {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: candidate,
+          messages: [{ role: 'system', content: systemPrompt }, ...messages],
+          stream: false,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        const isModelMissing =
+          response.status === 404 || /model.+not found/i.test(errorText) || /not_found/i.test(errorText);
+        const hasFallback = candidate !== modelCandidates[modelCandidates.length - 1];
+        if (isModelMissing && hasFallback) {
+          continue;
+        }
+        return new NextResponse(errorText || 'Ollama error', { status: response.status });
+      }
+
+      data = await response.json();
+      break;
     }
 
-    const data = await response.json();
+    if (!data) {
+      return new NextResponse('No response from Ollama', { status: 502 });
+    }
     const reply =
       data?.message?.content ??
       data?.choices?.[0]?.message?.content ??
