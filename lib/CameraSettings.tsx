@@ -10,13 +10,24 @@ import { BackgroundBlur, VirtualBackground } from '@livekit/track-processors';
 import { isLocalTrack, LocalTrackPublication, Track } from 'livekit-client';
 import roomStyles from '@/styles/SuccessClass.module.css';
 
-const Desk = { src: '/background-images/samantha-gades-BlIhVfXbi9s-unsplash.jpg' };
-const Nature = { src: '/background-images/ali-kazal-tbw_KQE3Cbg-unsplash.jpg' };
+type BackgroundImage = {
+  name: string;
+  src: string;
+  className: string;
+};
 
 // Background image paths
-const BACKGROUND_IMAGES = [
-  { name: 'Desk', path: Desk },
-  { name: 'Nature', path: Nature },
+const BACKGROUND_IMAGES: BackgroundImage[] = [
+  {
+    name: 'Desk',
+    src: '/background-images/samantha-gades-BlIhVfXbi9s-unsplash.jpg',
+    className: 'imageButtonDesk',
+  },
+  {
+    name: 'Nature',
+    src: '/background-images/ali-kazal-tbw_KQE3Cbg-unsplash.jpg',
+    className: 'imageButtonNature',
+  },
 ];
 
 // Background options
@@ -122,32 +133,24 @@ export function CameraSettings() {
 
           {BACKGROUND_IMAGES.map((image) => {
             const isSelected =
-              backgroundType === 'image' && virtualBackgroundImagePath === image.path.src;
+              backgroundType === 'image' && virtualBackgroundImagePath === image.src;
+            const imageClassName =
+              roomStyles[image.className as keyof typeof roomStyles] ?? '';
             return isSelected ? (
               <button
-                key={image.path.src}
-                onClick={() => selectBackground('image', image.path.src)}
-                className={`lk-button ${roomStyles.imageButton} ${roomStyles.effectButtonActive}`}
+                key={image.src}
+                onClick={() => selectBackground('image', image.src)}
+                className={`lk-button ${roomStyles.imageButton} ${imageClassName} ${roomStyles.effectButtonActive}`}
                 aria-pressed="true"
-                style={
-                  {
-                    '--bg-image': `url(${image.path.src})`,
-                  } as React.CSSProperties
-                }
               >
                 <span className={roomStyles.effectLabel}>{image.name}</span>
               </button>
             ) : (
               <button
-                key={image.path.src}
-                onClick={() => selectBackground('image', image.path.src)}
-                className={`lk-button ${roomStyles.imageButton} ${roomStyles.effectButton}`}
+                key={image.src}
+                onClick={() => selectBackground('image', image.src)}
+                className={`lk-button ${roomStyles.imageButton} ${imageClassName} ${roomStyles.effectButton}`}
                 aria-pressed="false"
-                style={
-                  {
-                    '--bg-image': `url(${image.path.src})`,
-                  } as React.CSSProperties
-                }
               >
                 <span className={roomStyles.effectLabel}>{image.name}</span>
               </button>

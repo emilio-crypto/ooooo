@@ -10,6 +10,7 @@ import { SuccessClassControlBar } from '@/lib/SuccessClassControlBar';
 import { ChatPanel } from '@/lib/ChatPanel';
 import { ParticipantsPanel } from '@/lib/ParticipantsPanel';
 import { AgentPanel } from '@/lib/AgentPanel';
+import { LiveCaptions } from '@/lib/LiveCaptions';
 import roomStyles from '@/styles/SuccessClass.module.css';
 import {
   LocalUserChoices,
@@ -168,6 +169,7 @@ function VideoConferenceComponent(props: {
   const [e2eeSetupComplete, setE2eeSetupComplete] = React.useState(false);
   const [activeSidebarPanel, setActiveSidebarPanel] = React.useState<SidebarPanel>('participants');
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
+  const [captionsEnabled, setCaptionsEnabled] = React.useState(false);
 
   const roomOptions = React.useMemo((): RoomOptions => {
     let videoCodec: VideoCodec | undefined = props.options.codec ? props.options.codec : 'vp9';
@@ -308,7 +310,12 @@ function VideoConferenceComponent(props: {
       case 'chat':
         return <ChatPanel />;
       case 'captions':
-        return <CaptionsPanel />;
+        return (
+          <CaptionsPanel
+            captionsEnabled={captionsEnabled}
+            onCaptionsToggle={setCaptionsEnabled}
+          />
+        );
       case 'settings':
         return <SettingsPanel />;
       case 'translator':
@@ -330,6 +337,7 @@ function VideoConferenceComponent(props: {
         {/* Main video grid */}
         <div className={roomStyles.videoGridContainer}>
           <VideoGrid />
+          <LiveCaptions room={room} enabled={captionsEnabled} />
         </div>
         
         {/* Right Sidebar */}
@@ -369,8 +377,13 @@ function VideoConferenceComponent(props: {
   );
 }
 
-function CaptionsPanel() {
-  const [captionsEnabled, setCaptionsEnabled] = React.useState(true);
+function CaptionsPanel({
+  captionsEnabled,
+  onCaptionsToggle,
+}: {
+  captionsEnabled: boolean;
+  onCaptionsToggle: (enabled: boolean) => void;
+}) {
   const [speakerLabels, setSpeakerLabels] = React.useState(true);
   const [captionLanguage, setCaptionLanguage] = React.useState('auto');
 
@@ -389,7 +402,7 @@ function CaptionsPanel() {
             <input
               type="checkbox"
               checked={captionsEnabled}
-              onChange={(event) => setCaptionsEnabled(event.target.checked)}
+              onChange={(event) => onCaptionsToggle(event.target.checked)}
               aria-label="Live captions"
             />
             <span className={roomStyles.sidebarSwitchTrack}>

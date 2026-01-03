@@ -917,6 +917,14 @@
   height: 60px;
 }
 
+.imageButtonDesk {
+  background-image: url('/background-images/samantha-gades-BlIhVfXbi9s-unsplash.jpg');
+}
+
+.imageButtonNature {
+  background-image: url('/background-images/ali-kazal-tbw_KQE3Cbg-unsplash.jpg');
+}
+
 .effectButton {
   min-width: 80px;
   border: 1px solid #d1d1d1;
