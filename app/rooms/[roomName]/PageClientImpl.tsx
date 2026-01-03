@@ -187,11 +187,15 @@ function VideoConferenceComponent(props: {
   const [captionLanguage, setCaptionLanguage] = React.useState('auto');
   const [captionAudioSource, setCaptionAudioSource] = React.useState<'auto' | 'microphone' | 'screen'>('auto');
   const [transcriptSegments, setTranscriptSegments] = React.useState<TranscriptSegment[]>([]);
+  const [continuousSaveEnabled, setContinuousSaveEnabled] = React.useState(false);
   const [voiceFocusEnabled, setVoiceFocusEnabled] = React.useState(true);
   const [vadEnabled, setVadEnabled] = React.useState(true);
   const [noiseSuppressionEnabled, setNoiseSuppressionEnabled] = React.useState(true);
   const [echoCancellationEnabled, setEchoCancellationEnabled] = React.useState(true);
   const [autoGainEnabled, setAutoGainEnabled] = React.useState(true);
+  const [waitingRoomEnabled, setWaitingRoomEnabled] = React.useState(false);
+  const [waitingList, setWaitingList] = React.useState<{ identity: string; name: string }[]>([]);
+  const [admittedIds, setAdmittedIds] = React.useState<Set<string>>(new Set());
   const layoutContext = useCreateLayoutContext();
 
   const roomOptions = React.useMemo((): RoomOptions => {
@@ -288,11 +292,57 @@ function VideoConferenceComponent(props: {
       `Encountered an unexpected encryption error, check the console logs for details: ${error.message}`,
     );
   }, []);
+  const playJoinSound = React.useCallback(() => {
+    try {
+      const ctx = new AudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.3);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.32);
+      setTimeout(() => ctx.close(), 500);
+    } catch (error) {
+      console.warn('Join sound failed', error);
+    }
+  }, []);
 
   React.useEffect(() => {
     room.on(RoomEvent.Disconnected, handleOnLeave);
     room.on(RoomEvent.EncryptionError, handleEncryptionError);
     room.on(RoomEvent.MediaDevicesError, handleError);
+    room.on(RoomEvent.ParticipantConnected, (participant) => {
+      playJoinSound();
+      if (waitingRoomEnabled && !participant.isLocal) {
+        setWaitingList((prev) => [
+          ...prev,
+          { identity: participant.identity, name: participant.name || participant.identity },
+        ]);
+        setAdmittedIds((prev) => {
+          const next = new Set(prev);
+          next.delete(participant.identity);
+          return next;
+        });
+      } else {
+        setAdmittedIds((prev) => {
+          const next = new Set(prev);
+          next.add(participant.identity);
+          return next;
+        });
+      }
+    });
+    room.on(RoomEvent.ParticipantDisconnected, (participant) => {
+      setWaitingList((prev) => prev.filter((p) => p.identity !== participant.identity));
+      setAdmittedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(participant.identity);
+        return next;
+      });
+    });
 
     if (e2eeSetupComplete) {
       room
@@ -319,6 +369,8 @@ function VideoConferenceComponent(props: {
       room.off(RoomEvent.Disconnected, handleOnLeave);
       room.off(RoomEvent.EncryptionError, handleEncryptionError);
       room.off(RoomEvent.MediaDevicesError, handleError);
+      room.removeAllListeners(RoomEvent.ParticipantConnected);
+      room.removeAllListeners(RoomEvent.ParticipantDisconnected);
     };
   }, [
     e2eeSetupComplete,
@@ -330,6 +382,8 @@ function VideoConferenceComponent(props: {
     handleEncryptionError,
     handleError,
     audioCaptureOptions,
+    playJoinSound,
+    waitingRoomEnabled,
   ]);
 
   const lowPowerMode = useLowCPUOptimizer(room);
@@ -341,6 +395,11 @@ function VideoConferenceComponent(props: {
     if (!room.localParticipant.isMicrophoneEnabled) {
       return;
     }
+    setAdmittedIds((prev) => {
+      const next = new Set(prev);
+      next.add(room.localParticipant.identity);
+      return next;
+    });
     room.localParticipant.setMicrophoneEnabled(true, audioCaptureOptions).catch((error) => {
       console.warn('Failed to apply audio processing settings', error);
     });
@@ -352,8 +411,36 @@ function VideoConferenceComponent(props: {
     }
   }, [lowPowerMode]);
 
-  const handleTranscriptSegment = React.useCallback((segment: TranscriptSegment) => {
-    setTranscriptSegments((prev) => [...prev, segment]);
+  const handleTranscriptSegment = React.useCallback(
+    async (segment: TranscriptSegment) => {
+      setTranscriptSegments((prev) => [...prev, segment]);
+      if (continuousSaveEnabled) {
+        try {
+          await fetch('/api/transcription/save-live', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              meetingId: roomName,
+              sourceText: segment.text,
+              sourceLang: segment.language ?? captionLanguage,
+              speakerId: room.localParticipant?.identity ?? 'local',
+            }),
+          });
+        } catch (error) {
+          console.warn('Live transcription save failed', error);
+        }
+      }
+    },
+    [continuousSaveEnabled, roomName, captionLanguage, room],
+  );
+
+  const admitParticipant = React.useCallback((identity: string) => {
+    setWaitingList((prev) => prev.filter((p) => p.identity !== identity));
+    setAdmittedIds((prev) => {
+      const next = new Set(prev);
+      next.add(identity);
+      return next;
+    });
   }, []);
 
   const handleSaveTranscription = async () => {
@@ -397,7 +484,27 @@ function VideoConferenceComponent(props: {
     }
     switch (activeSidebarPanel) {
       case 'participants':
-        return <ParticipantsPanel alias="Participants" />;
+        return (
+          <ParticipantsPanel
+            alias="Participants"
+            waitingRoomEnabled={waitingRoomEnabled}
+            onWaitingRoomToggle={(enabled) => {
+              setWaitingRoomEnabled(enabled);
+              if (!enabled) {
+                // Admit everyone waiting
+                setAdmittedIds((prev) => {
+                  const next = new Set(prev);
+                  waitingList.forEach((p) => next.add(p.identity));
+                  return next;
+                });
+                setWaitingList([]);
+              }
+            }}
+            waitingList={waitingList}
+            onAdmitParticipant={admitParticipant}
+            admittedIds={admittedIds}
+          />
+        );
       case 'agent':
         return <AgentPanel />;
       case 'chat':
@@ -407,6 +514,8 @@ function VideoConferenceComponent(props: {
           <CaptionsPanel
             captionsEnabled={captionsEnabled}
             onCaptionsToggle={setCaptionsEnabled}
+            continuousSaveEnabled={continuousSaveEnabled}
+            onContinuousSaveChange={setContinuousSaveEnabled}
             captionLanguage={captionLanguage}
             onCaptionLanguageChange={setCaptionLanguage}
             captionEngine={captionEngine}
@@ -453,7 +562,7 @@ function VideoConferenceComponent(props: {
           
           {/* Main video grid */}
           <div className={roomStyles.videoGridContainer}>
-            <VideoGrid />
+            <VideoGrid allowedParticipantIds={admittedIds} />
             <LiveCaptions 
               room={room} 
               enabled={captionsEnabled} 
@@ -513,6 +622,8 @@ function VideoConferenceComponent(props: {
 function CaptionsPanel({
   captionsEnabled,
   onCaptionsToggle,
+  continuousSaveEnabled,
+  onContinuousSaveChange,
   captionLanguage,
   onCaptionLanguageChange,
   captionEngine,
@@ -524,6 +635,8 @@ function CaptionsPanel({
 }: {
   captionsEnabled: boolean;
   onCaptionsToggle: (enabled: boolean) => void;
+  continuousSaveEnabled: boolean;
+  onContinuousSaveChange: (enabled: boolean) => void;
   captionLanguage: string;
   onCaptionLanguageChange: (lang: string) => void;
   captionEngine: 'deepgram' | 'webspeech';
@@ -643,16 +756,20 @@ function CaptionsPanel({
           <div className={roomStyles.sidebarCardText}>
             <span className={roomStyles.sidebarCardLabel}>Save Transcription</span>
             <span className={roomStyles.sidebarCardHint}>
-              Saved {transcriptCount} segments.
+              Toggle to stream segments to Supabase.
             </span>
           </div>
-          <button
-            className={roomStyles.sidebarCardButton}
-            onClick={onSaveTranscription}
-            disabled={transcriptCount === 0}
-          >
-            Save to Database
-          </button>
+          <label className={roomStyles.sidebarSwitch}>
+            <input
+              type="checkbox"
+              checked={continuousSaveEnabled}
+              onChange={(event) => onContinuousSaveChange(event.target.checked)}
+              aria-label="Toggle live transcription save"
+            />
+            <span className={roomStyles.sidebarSwitchTrack}>
+              <span className={roomStyles.sidebarSwitchThumb} />
+            </span>
+          </label>
         </div>
       </div>
     </div>
@@ -988,7 +1105,7 @@ function TranslatorPanel() {
   );
 }
 
-function VideoGrid() {
+function VideoGrid({ allowedParticipantIds }: { allowedParticipantIds: Set<string> }) {
   const layoutContext = useLayoutContext();
   const tracks = useTracks(
     [
@@ -1046,6 +1163,9 @@ function VideoGrid() {
     }
     // Only show local participant's camera in the grid
     if (track.participant?.isLocal) {
+      return true;
+    }
+    if (track.participant && allowedParticipantIds.has(track.participant.identity)) {
       return true;
     }
     if (focusTrackSid && isTrackReference(track) && track.publication.trackSid === focusTrackSid) {

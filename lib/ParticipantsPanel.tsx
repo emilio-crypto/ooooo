@@ -109,7 +109,23 @@ const ChatIcon = () => (
   </svg>
 );
 
-export function ParticipantsPanel({ alias = 'Trainor', onDirectMessage }: { alias?: string; onDirectMessage?: (participantIdentity: string, participantName: string) => void }) {
+export function ParticipantsPanel({
+  alias = 'Trainor',
+  onDirectMessage,
+  waitingRoomEnabled,
+  onWaitingRoomToggle,
+  waitingList,
+  onAdmitParticipant,
+  admittedIds,
+}: {
+  alias?: string;
+  onDirectMessage?: (participantIdentity: string, participantName: string) => void;
+  waitingRoomEnabled: boolean;
+  onWaitingRoomToggle: (enabled: boolean) => void;
+  waitingList: { identity: string; name: string }[];
+  onAdmitParticipant: (identity: string) => void;
+  admittedIds: Set<string>;
+}) {
   const participants = useParticipants();
   const { localParticipant } = useLocalParticipant();
   const room = React.useContext(RoomContext);
@@ -216,6 +232,15 @@ export function ParticipantsPanel({ alias = 'Trainor', onDirectMessage }: { alia
         </div>
         <div className={styles.sidebarHeaderActions}>
           <button
+            className={`${styles.sidebarHeaderButton} ${waitingRoomEnabled ? styles.sidebarHeaderButtonActive : ''}`}
+            type="button"
+            onClick={() => onWaitingRoomToggle(!waitingRoomEnabled)}
+            aria-pressed={waitingRoomEnabled}
+            title={waitingRoomEnabled ? 'Disable waiting room' : 'Enable waiting room'}
+          >
+            Waiting room
+          </button>
+          <button
             className={`${styles.sidebarHeaderButton} ${showVideoList ? styles.sidebarHeaderButtonActive : ''}`}
             type="button"
             onClick={() => setShowVideoList((prev) => !prev)}
@@ -239,6 +264,9 @@ export function ParticipantsPanel({ alias = 'Trainor', onDirectMessage }: { alia
         <div className={styles.participantVideoList}>
           {cameraTracks.map((trackRef) => {
             const identity = trackRef.participant?.identity ?? trackRef.participant?.sid ?? 'unknown';
+            if (trackRef.participant && !admittedIds.has(trackRef.participant.identity) && !trackRef.participant.isLocal) {
+              return null;
+            }
             return (
               <ParticipantTile
                 key={identity}
@@ -250,8 +278,31 @@ export function ParticipantsPanel({ alias = 'Trainor', onDirectMessage }: { alia
         </div>
       ) : (
         <div className={styles.participantsList}>
+          {waitingList.length > 0 && (
+            <div className={styles.sidebarCard}>
+              <div className={styles.sidebarCardText}>
+                <span className={styles.sidebarCardLabel}>Waiting room</span>
+                <span className={styles.sidebarCardHint}>{waitingList.length} pending</span>
+              </div>
+              <div className={styles.waitingList}>
+                {waitingList.map((w) => (
+                  <div key={w.identity} className={styles.waitingItem}>
+                    <span className={styles.waitingName}>{w.name}</span>
+                    <button
+                      className={styles.sidebarCardButton}
+                      type="button"
+                      onClick={() => onAdmitParticipant(w.identity)}
+                    >
+                      Admit
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           {participants.map((participant) => {
             const isLocal = participant.identity === localParticipant?.identity;
+            const isAdmitted = participant.isLocal || admittedIds.has(participant.identity);
             const isMicEnabled = participant.isMicrophoneEnabled;
             const isCameraEnabled = participant.isCameraEnabled;
             const isAudioMuted = mutedParticipants.has(participant.identity);
@@ -315,6 +366,16 @@ export function ParticipantsPanel({ alias = 'Trainor', onDirectMessage }: { alia
                   </div>
                 </div>
                 <div className={styles.participantControls}>
+                  {!isAdmitted && !isLocal && waitingRoomEnabled && (
+                    <button
+                      className={styles.participantControl}
+                      onClick={() => onAdmitParticipant(participant.identity)}
+                      title="Admit from waiting room"
+                    >
+                      <HandRaisedIcon />
+                    </button>
+                  )}
+
                   {pinTarget && (
                     <button
                       className={`${styles.participantControl} ${isPinned ? styles.controlButtonActive : ''}`}

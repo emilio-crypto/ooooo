@@ -631,6 +631,30 @@
   background: rgba(8, 8, 10, 0.6);
 }
 
+.waitingList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+
+.waitingItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--sc-border);
+}
+
+.waitingItem:first-of-type {
+  border-top: none;
+}
+
+.waitingName {
+  color: #fff;
+  font-size: 0.85rem;
+}
+
 .participantItem {
   display: flex;
   align-items: center;
@@ -1068,13 +1092,17 @@
 .captionsOverlay {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--sc-controlbar-bottom, 1rem) + var(--sc-controlbar-height, 68px) + var(--sc-controlbar-offset, 10px));
+  bottom: calc(var(--sc-controlbar-bottom, 1rem) + var(--sc-controlbar-height, 68px) + 10px);
   transform: translateX(-50%);
   width: min(900px, 90%);
   display: flex;
   justify-content: center;
   pointer-events: none;
   z-index: 20;
+}
+
+.roomLayout:not(.roomLayoutCollapsed) .captionsOverlay {
+  left: calc(50% - var(--sidebar-width, 360px) / 2);
 }
 
 .captionsBar {
