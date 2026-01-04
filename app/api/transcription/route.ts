@@ -1,9 +1,62 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+function getSupabaseClient() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SERVICE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseKey) {
+    return null;
+  }
+
+  return createClient(supabaseUrl, supabaseKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+}
+
 const DEFAULT_MODEL = 'nova-2';
+
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const meetingId = searchParams.get('meetingId');
+
+    if (!meetingId) {
+      return new NextResponse('meetingId is required', { status: 400 });
+    }
+
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      return new NextResponse('Supabase not configured', { status: 503 });
+    }
+
+    const { data, error } = await supabase
+      .from('transcript_segments')
+      .select('*')
+      .eq('meeting_id', meetingId)
+      .order('created_at', { ascending: true });
+
+    if (error) {
+      console.error('Fetch transcripts failed', error);
+      return new NextResponse('Database error', { status: 500 });
+    }
+
+    return NextResponse.json(data);
+  } catch (error) {
+    console.error('GET transcripts error:', error);
+    return new NextResponse('Internal error', { status: 500 });
+  }
+}
 
 export async function POST(request: NextRequest) {
   try {

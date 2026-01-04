@@ -201,6 +201,7 @@ function VideoConferenceComponent(props: {
   const [translationQueue, setTranslationQueue] = React.useState<string[]>([]);
   const [isAudioPlaying, setIsAudioPlaying] = React.useState(false);
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
+  const [transcriptions, setTranscriptions] = React.useState<{ id: string; speakerId: string; text: string; timestamp: number }[]>([]);
   const lastSeenTextMap = React.useRef<Map<string, string>>(new Map());
   const layoutContext = useCreateLayoutContext();
 
@@ -464,10 +465,84 @@ function VideoConferenceComponent(props: {
     [continuousSaveEnabled, roomName, captionLanguage, room],
   );
 
+  // Fetch initial transcriptions from Supabase on mount
+  React.useEffect(() => {
+    if (!roomName) return;
+
+    const fetchInitialTranscripts = async () => {
+      try {
+        const res = await fetch(`/api/transcription?meetingId=${roomName}`);
+        if (res.ok) {
+          const data = await res.json();
+          // Assuming data is an array of segments
+          const formatted = data.map((d: any) => ({
+            id: d.id,
+            speakerId: d.speaker_id || 'unknown',
+            text: d.source_text,
+            timestamp: new Date(d.created_at).getTime(),
+          }));
+          // Sort descending
+          setTranscriptions(formatted.sort((a: any, b: any) => b.timestamp - a.timestamp));
+          
+          // Seed the delta tracker with existing text to avoid repeating history
+          formatted.forEach((t: any) => {
+            if (!lastSeenTextMap.current.has(t.speakerId)) {
+                lastSeenTextMap.current.set(t.speakerId, t.text.trim());
+            }
+          });
+        }
+      } catch (error) {
+        console.warn('Failed to fetch initial transcripts', error);
+      }
+    };
+
+    fetchInitialTranscripts();
+  }, [roomName]);
+
+  // Audio Muting Logic - Mute others when listening to translation
+  React.useEffect(() => {
+    if (!room) return;
+
+    const remoteAudioTracks = Array.from(room.remoteParticipants.values()).flatMap(p => 
+      Array.from(p.audioTrackPublications.values())
+    ).filter(t => t.source === Track.Source.Microphone);
+    
+    remoteAudioTracks.forEach(trackPub => {
+      if (trackPub.track) {
+        if (isListening) {
+          (trackPub.track as any).setMuted?.(true);
+          // If using standard HTML elements, we might need to find them and mute
+          const elements = trackPub.track.attachedElements;
+          elements.forEach(el => el.muted = true);
+        } else {
+          (trackPub.track as any).setMuted?.(false);
+          const elements = trackPub.track.attachedElements;
+          elements.forEach(el => el.muted = false);
+        }
+      }
+    });
+
+    // Also handle future tracks
+    const handleTrackSubscribed = (track: any) => {
+      if (track.source === Track.Source.Microphone) {
+        if (isListening) {
+          track.attachedElements.forEach((el: any) => el.muted = true);
+        }
+      }
+    };
+
+    room.on(RoomEvent.TrackSubscribed, handleTrackSubscribed);
+    return () => {
+      room.off(RoomEvent.TrackSubscribed, handleTrackSubscribed);
+    };
+  }, [isListening, room]);
+
   // SSE listener for remote transcriptions (to avoid local echo and handle cumulative text)
   React.useEffect(() => {
     if (!isListening || !roomName) {
-      lastSeenTextMap.current.clear();
+      if (!isListening) {
+         lastSeenTextMap.current.clear();
+      }
       return;
     }
 
@@ -478,12 +553,24 @@ function VideoConferenceComponent(props: {
         const data = JSON.parse(event.data);
         if (data.type !== 'transcript' || !data.text || !data.isFinal) return;
 
-        // Skip if it's the local participant's own speech (no echo)
+        const speakerId = data.speakerId || 'unknown';
+        const fullText = data.text.trim();
+
+        // Update UI Feed (Descending)
+        setTranscriptions(prev => {
+          const existingIdx = prev.findIndex(t => t.speakerId === speakerId);
+          if (existingIdx !== -1) {
+            const next = [...prev];
+            next[existingIdx] = { ...next[existingIdx], text: fullText, timestamp: Date.now() };
+            return next.sort((a, b) => b.timestamp - a.timestamp);
+          }
+          return [{ id: Math.random().toString(), speakerId, text: fullText, timestamp: Date.now() }, ...prev];
+        });
+
+        // Skip translation if it's the local participant's own speech (no echo)
         if (data.speakerId === room.localParticipant?.identity) return;
 
         // Delta Extraction Logic
-        const speakerId = data.speakerId || 'unknown';
-        const fullText = data.text.trim();
         const lastSeen = lastSeenTextMap.current.get(speakerId) || '';
 
         // If the current text starts with the last seen text, extract the delta
@@ -683,6 +770,7 @@ function VideoConferenceComponent(props: {
             onListenToggle={setIsListening}
             targetLanguage={targetLanguage}
             onTargetLanguageChange={setTargetLanguage}
+            transcriptions={transcriptions}
           />
         );
       case 'tools':
@@ -1139,11 +1227,13 @@ function TranslatorPanel({
   onListenToggle,
   targetLanguage,
   onTargetLanguageChange,
+  transcriptions,
 }: {
   isListening: boolean;
   onListenToggle: (enabled: boolean) => void;
   targetLanguage: string;
   onTargetLanguageChange: (lang: string) => void;
+  transcriptions: { id: string; speakerId: string; text: string; timestamp: number }[];
 }) {
   const [autoTranslate, setAutoTranslate] = React.useState(false);
   const [translateCaptions, setTranslateCaptions] = React.useState(false);
@@ -1200,6 +1290,26 @@ function TranslatorPanel({
               <span className={roomStyles.broadcastPulse} />
             )}
           </button>
+        </div>
+
+        <hr className={roomStyles.separator} />
+
+        <div className={roomStyles.transcriptFeed}>
+        {transcriptions.length === 0 ? (
+          <div className={roomStyles.emptyFeed}>No transcriptions yet.</div>
+        ) : (
+          transcriptions.map((t) => (
+            <div key={t.id} className={roomStyles.transcriptItem}>
+              <div className={roomStyles.transcriptMeta}>
+                <span className={roomStyles.transcriptSpeaker}>{t.speakerId}</span>
+                <span className={roomStyles.transcriptTime}>
+                  {new Date(t.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </span>
+              </div>
+              <div className={roomStyles.transcriptText}>{t.text}</div>
+            </div>
+          ))
+        )}
         </div>
 
         <hr className={roomStyles.separator} />
