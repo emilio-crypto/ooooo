@@ -189,6 +189,8 @@ interface SuccessClassControlBarProps {
   isSettingsOpen?: boolean;
   isBroadcasting?: boolean;
   isToolsOpen?: boolean;
+  isAppMuted?: boolean;
+  onAppMuteToggle?: (muted: boolean | ((prev: boolean) => boolean)) => void;
 }
 
 export function SuccessClassControlBar({
@@ -209,6 +211,8 @@ export function SuccessClassControlBar({
   isSettingsOpen,
   isBroadcasting,
   isToolsOpen,
+  isAppMuted = false,
+  onAppMuteToggle,
 }: SuccessClassControlBarProps) {
   const room = useRoomContext();
   const { localParticipant } = useLocalParticipant();
@@ -218,7 +222,6 @@ export function SuccessClassControlBar({
   const [isScreenSharing, setIsScreenSharing] = React.useState(false);
   const [isScreenShareMenuOpen, setIsScreenShareMenuOpen] = React.useState(false);
   const [shareAudioEnabled, setShareAudioEnabled] = React.useState(false);
-  const [isAppMuted, setIsAppMuted] = React.useState(false);
   const [isHandRaised, setIsHandRaised] = React.useState(false);
   const [audioDevices, setAudioDevices] = React.useState<MediaDeviceInfo[]>([]);
   const [selectedAudioDevice, setSelectedAudioDevice] = React.useState<string>('');
@@ -623,7 +626,7 @@ export function SuccessClassControlBar({
       <div className={styles.screenShareWrapper} ref={speakerMenuRef}>
         <button
           className={`${styles.controlButton} ${isAppMuted ? styles.controlButtonMuted : styles.controlButtonActive}`}
-          onClick={() => setIsAppMuted((prev) => !prev)}
+          onClick={() => onAppMuteToggle?.((prev) => !prev)}
           title={isAppMuted ? 'Unmute app audio' : 'Mute app audio'}
         >
           {isAppMuted ? <SpeakerOffIcon /> : <SpeakerIcon />}

@@ -200,6 +200,7 @@ function VideoConferenceComponent(props: {
   const [waitingList, setWaitingList] = React.useState<{ identity: string; name: string }[]>([]);
   const [admittedIds, setAdmittedIds] = React.useState<Set<string>>(new Set());
   const [isListening, setIsListening] = React.useState(false);
+  const [isAppMuted, setIsAppMuted] = React.useState(false);
   const [targetLanguage, setTargetLanguage] = React.useState('en');
   const [translationQueue, setTranslationQueue] = React.useState<string[]>([]);
   const [isAudioPlaying, setIsAudioPlaying] = React.useState(false);
@@ -776,7 +777,12 @@ function VideoConferenceComponent(props: {
         return (
           <TranslatorPanel
             isListening={isListening}
-            onListenToggle={setIsListening}
+            onListenToggle={(enabled) => {
+        setIsListening(enabled);
+        if (enabled) {
+          setIsAppMuted(true);
+        }
+      }}
             targetLanguage={targetLanguage}
             onTargetLanguageChange={setTargetLanguage}
             transcriptions={transcriptions}
@@ -847,6 +853,8 @@ function VideoConferenceComponent(props: {
             isSettingsOpen={!sidebarCollapsed && activeSidebarPanel === 'settings'}
             isToolsOpen={!sidebarCollapsed && activeSidebarPanel === 'tools'}
             isBroadcasting={isBroadcasting}
+            isAppMuted={isAppMuted}
+            onAppMuteToggle={setIsAppMuted}
             audioCaptureOptions={audioCaptureOptions}
           />
           
