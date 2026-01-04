@@ -1280,38 +1280,117 @@ function TranslatorPanel({
               <option value="Korean">Korean</option>
               <option value="Portuguese">Portuguese</option>
               <option value="Italian">Italian</option>
+              <option value="Russian">Russian</option>
             </optgroup>
-            <optgroup label="Philippines">
+            
+            <optgroup label="Philippines & SE Asia">
               <option value="Tagalog (Filipino)">Tagalog (Filipino)</option>
               <option value="Cebuano">Cebuano</option>
               <option value="Ilocano">Ilocano</option>
               <option value="Hiligaynon">Hiligaynon</option>
+              <option value="Waray">Waray</option>
+              <option value="Kapampangan">Kapampangan</option>
+              <option value="Pangasinan">Pangasinan</option>
+              <option value="Bikol">Bikol</option>
+              <option value="Indonesian">Indonesian</option>
+              <option value="Malay">Malay</option>
+              <option value="Vietnamese">Vietnamese</option>
+              <option value="Thai">Thai</option>
+              <option value="Burmese">Burmese</option>
+              <option value="Khmer">Khmer</option>
+              <option value="Lao">Lao</option>
             </optgroup>
-            <optgroup label="Cameroon">
+
+            <optgroup label="Africa">
               <option value="Cameroonian French">Cameroonian French</option>
               <option value="Cameroonian English">Cameroonian English</option>
               <option value="Cameroonian Pidgin English">Cameroonian Pidgin English</option>
-              <option value="Fulfulde (Adamawa)">Fulfulde (Adamawa)</option>
+              <option value="Fulfulde">Fulfulde</option>
               <option value="Ewondo">Ewondo</option>
-            </optgroup>
-            <optgroup label="Dutch">
-              <option value="Dutch (Netherlands)">Dutch (Netherlands)</option>
-              <option value="Dutch (Belgium/Flemish)">Dutch (Belgium/Flemish)</option>
-            </optgroup>
-            <optgroup label="More">
-              <option value="Arabic">Arabic</option>
-              <option value="Hindi">Hindi</option>
-              <option value="Bengali">Bengali</option>
-              <option value="Russian">Russian</option>
-              <option value="Turkish">Turkish</option>
-              <option value="Vietnamese">Vietnamese</option>
-              <option value="Thai">Thai</option>
-              <option value="Polish">Polish</option>
-              <option value="Indonesian">Indonesian</option>
-              <option value="Swahili">Swahili</option>
+              <option value="Nigerian Pidgin">Nigerian Pidgin</option>
               <option value="Yoruba">Yoruba</option>
               <option value="Igbo">Igbo</option>
+              <option value="Hausa">Hausa</option>
+              <option value="Swahili">Swahili</option>
+              <option value="Amharic">Amharic</option>
+              <option value="Oromo">Oromo</option>
               <option value="Zulu">Zulu</option>
+              <option value="Xhosa">Xhosa</option>
+              <option value="Afrikaans">Afrikaans</option>
+              <option value="Wolof">Wolof</option>
+            </optgroup>
+
+            <optgroup label="South Asia (India/Pakistan)">
+              <option value="Hindi">Hindi</option>
+              <option value="Bengali">Bengali</option>
+              <option value="Telugu">Telugu</option>
+              <option value="Marathi">Marathi</option>
+              <option value="Tamil">Tamil</option>
+              <option value="Urdu">Urdu</option>
+              <option value="Gujarati">Gujarati</option>
+              <option value="Kannada">Kannada</option>
+              <option value="Odia">Odia</option>
+              <option value="Malayalam">Malayalam</option>
+              <option value="Punjabi">Punjabi</option>
+              <option value="Assamese">Assamese</option>
+              <option value="Maithili">Maithili</option>
+              <option value="Santali">Santali</option>
+              <option value="Kashmiri">Kashmiri</option>
+              <option value="Nepali">Nepali</option>
+              <option value="Sinhala">Sinhala</option>
+            </optgroup>
+
+            <optgroup label="Middle East & North Africa">
+              <option value="Arabic (Modern Standard)">Arabic (Modern Standard)</option>
+              <option value="Arabic (Egyptian)">Arabic (Egyptian)</option>
+              <option value="Arabic (Gulf)">Arabic (Gulf)</option>
+              <option value="Arabic (Levantine)">Arabic (Levantine)</option>
+              <option value="Arabic (Maghrebi)">Arabic (Maghrebi)</option>
+              <option value="Persian (Farsi)">Persian (Farsi)</option>
+              <option value="Turkish">Turkish</option>
+              <option value="Hebrew">Hebrew</option>
+              <option value="Kurdish">Kurdish</option>
+              <option value="Pashto">Pashto</option>
+            </optgroup>
+
+            <optgroup label="Europe">
+              <option value="Spanish (Spain)">Spanish (Spain)</option>
+              <option value="Spanish (Latin America)">Spanish (Latin America)</option>
+              <option value="Portuguese (Portugal)">Portuguese (Portugal)</option>
+              <option value="Portuguese (Brazil)">Portuguese (Brazil)</option>
+              <option value="French (France)">French (France)</option>
+              <option value="French (Canadian/Quebec)">French (Canadian/Quebec)</option>
+              <option value="Dutch (Netherlands)">Dutch (Netherlands)</option>
+              <option value="Dutch (Belgium/Flemish)">Dutch (Belgium/Flemish)</option>
+              <option value="Greek">Greek</option>
+              <option value="Polish">Polish</option>
+              <option value="Ukrainian">Ukrainian</option>
+              <option value="Romanian">Romanian</option>
+              <option value="Hungarian">Hungarian</option>
+              <option value="Czech">Czech</option>
+              <option value="Swedish">Swedish</option>
+              <option value="Norwegian">Norwegian</option>
+              <option value="Danish">Danish</option>
+              <option value="Finnish">Finnish</option>
+              <option value="Turkish">Turkish</option>
+            </optgroup>
+
+            <optgroup label="Americas (Regional)">
+              <option value="English (United States)">English (United States)</option>
+              <option value="English (United Kingdom)">English (United Kingdom)</option>
+              <option value="Spanish (Mexican)">Spanish (Mexican)</option>
+              <option value="Spanish (Argentine)">Spanish (Argentine)</option>
+              <option value="Quechua">Quechua</option>
+              <option value="Guarani">Guarani</option>
+              <option value="Aymara">Aymara</option>
+              <option value="Haitian Creole">Haitian Creole</option>
+            </optgroup>
+
+            <optgroup label="East Asia (Dialects)">
+              <option value="Chinese (Mandarin Simplified)">Chinese (Mandarin Simplified)</option>
+              <option value="Chinese (Mandarin Traditional)">Chinese (Mandarin Traditional)</option>
+              <option value="Chinese (Cantonese)">Chinese (Cantonese)</option>
+              <option value="Chinese (Wu/Shanghainese)">Chinese (Wu/Shanghainese)</option>
             </optgroup>
           </select>
         </div>
