@@ -1270,15 +1270,49 @@ function TranslatorPanel({
             value={targetLanguage}
             onChange={(event) => onTargetLanguageChange(event.target.value)}
           >
-            <option value="en">English</option>
-            <option value="es">Spanish</option>
-            <option value="fr">French</option>
-            <option value="de">German</option>
-            <option value="it">Italian</option>
-            <option value="pt">Portuguese</option>
-            <option value="zh">Chinese</option>
-            <option value="ja">Japanese</option>
-            <option value="ko">Korean</option>
+            <optgroup label="Common">
+              <option value="English">English</option>
+              <option value="Spanish">Spanish</option>
+              <option value="French">French</option>
+              <option value="German">German</option>
+              <option value="Chinese (Mandarin)">Chinese (Mandarin)</option>
+              <option value="Japanese">Japanese</option>
+              <option value="Korean">Korean</option>
+              <option value="Portuguese">Portuguese</option>
+              <option value="Italian">Italian</option>
+            </optgroup>
+            <optgroup label="Philippines">
+              <option value="Tagalog (Filipino)">Tagalog (Filipino)</option>
+              <option value="Cebuano">Cebuano</option>
+              <option value="Ilocano">Ilocano</option>
+              <option value="Hiligaynon">Hiligaynon</option>
+            </optgroup>
+            <optgroup label="Cameroon">
+              <option value="Cameroonian French">Cameroonian French</option>
+              <option value="Cameroonian English">Cameroonian English</option>
+              <option value="Cameroonian Pidgin English">Cameroonian Pidgin English</option>
+              <option value="Fulfulde (Adamawa)">Fulfulde (Adamawa)</option>
+              <option value="Ewondo">Ewondo</option>
+            </optgroup>
+            <optgroup label="Dutch">
+              <option value="Dutch (Netherlands)">Dutch (Netherlands)</option>
+              <option value="Dutch (Belgium/Flemish)">Dutch (Belgium/Flemish)</option>
+            </optgroup>
+            <optgroup label="More">
+              <option value="Arabic">Arabic</option>
+              <option value="Hindi">Hindi</option>
+              <option value="Bengali">Bengali</option>
+              <option value="Russian">Russian</option>
+              <option value="Turkish">Turkish</option>
+              <option value="Vietnamese">Vietnamese</option>
+              <option value="Thai">Thai</option>
+              <option value="Polish">Polish</option>
+              <option value="Indonesian">Indonesian</option>
+              <option value="Swahili">Swahili</option>
+              <option value="Yoruba">Yoruba</option>
+              <option value="Igbo">Igbo</option>
+              <option value="Zulu">Zulu</option>
+            </optgroup>
           </select>
         </div>
 
