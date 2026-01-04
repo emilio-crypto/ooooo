@@ -44,6 +44,9 @@ import {
   AudioCaptureOptions,
   ConnectionState,
   Track,
+  RemoteParticipant,
+  RemoteTrackPublication,
+  RemoteTrack,
 } from 'livekit-client';
 import { useRouter, useParams } from 'next/navigation';
 import { useSetupE2EE } from '@/lib/useSetupE2EE';
@@ -503,30 +506,36 @@ function VideoConferenceComponent(props: {
   React.useEffect(() => {
     if (!room) return;
 
-    const remoteAudioTracks = Array.from(room.remoteParticipants.values()).flatMap(p => 
+    const remoteAudioTracks = Array.from(room.remoteParticipants.values()).flatMap((p: RemoteParticipant) => 
       Array.from(p.audioTrackPublications.values())
-    ).filter(t => t.source === Track.Source.Microphone);
+    ).filter((t: RemoteTrackPublication) => t.source === Track.Source.Microphone);
     
-    remoteAudioTracks.forEach(trackPub => {
+    remoteAudioTracks.forEach((trackPub: RemoteTrackPublication) => {
       if (trackPub.track) {
         if (isListening) {
           (trackPub.track as any).setMuted?.(true);
           // If using standard HTML elements, we might need to find them and mute
           const elements = trackPub.track.attachedElements;
-          elements.forEach(el => el.muted = true);
+          elements.forEach((el: HTMLMediaElement) => {
+            el.muted = true;
+          });
         } else {
           (trackPub.track as any).setMuted?.(false);
           const elements = trackPub.track.attachedElements;
-          elements.forEach(el => el.muted = false);
+          elements.forEach((el: HTMLMediaElement) => {
+            el.muted = false;
+          });
         }
       }
     });
 
     // Also handle future tracks
-    const handleTrackSubscribed = (track: any) => {
+    const handleTrackSubscribed = (track: RemoteTrack) => {
       if (track.source === Track.Source.Microphone) {
         if (isListening) {
-          track.attachedElements.forEach((el: any) => el.muted = true);
+          track.attachedElements.forEach((el: HTMLMediaElement) => {
+            el.muted = true;
+          });
         }
       }
     };
@@ -1230,9 +1239,9 @@ function TranslatorPanel({
   transcriptions,
 }: {
   isListening: boolean;
-  onListenToggle: (enabled: boolean) => void;
+  onListenToggle: (enabled: boolean | ((prev: boolean) => boolean)) => void;
   targetLanguage: string;
-  onTargetLanguageChange: (lang: string) => void;
+  onTargetLanguageChange: (lang: string | ((prev: string) => string)) => void;
   transcriptions: { id: string; speakerId: string; text: string; timestamp: number }[];
 }) {
   const [autoTranslate, setAutoTranslate] = React.useState(false);
