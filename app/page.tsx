@@ -113,24 +113,24 @@ function CustomConnectionTab(props: { label: string }) {
     const token = formData.get('token');
     if (e2ee) {
       router.push(
-        `/custom/?liveKitUrl=${serverUrl}&token=${token}#${encodePassphrase(sharedPassphrase)}`,
+        `/custom/?orbitUrl=${serverUrl}&token=${token}#${encodePassphrase(sharedPassphrase)}`,
       );
     } else {
-      router.push(`/custom/?liveKitUrl=${serverUrl}&token=${token}`);
+      router.push(`/custom/?orbitUrl=${serverUrl}&token=${token}`);
     }
   };
 
   return (
     <form className={styles.tabContent} onSubmit={onSubmit}>
       <p className={styles.customDescription}>
-        Connect to your own LiveKit Cloud or self-hosted server.
+        Connect to your own Orbit Cloud or self-hosted server.
       </p>
       <input
         className={styles.input}
         id="serverUrl"
         name="serverUrl"
         type="url"
-        placeholder="Server URL (wss://your-server.livekit.cloud)"
+        placeholder="Server URL (wss://your-server.orbit.cloud)"
         required
       />
       <textarea

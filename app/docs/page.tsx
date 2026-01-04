@@ -37,9 +37,9 @@ export default function DeveloperDocsPage() {
         <div className={styles.sectionHeader}>
           <h2>Overview</h2>
           <p>
-            Success Class runs on LiveKit. The server-side APIs are exposed as Next.js
+            Success Class runs on Orbit Conference. The server-side APIs are exposed as Next.js
             routes under <code>/api</code> and require the server environment keys to
-            access LiveKit Cloud securely.
+            access Orbit Cloud securely.
           </p>
         </div>
         <div className={styles.cardGrid}>
@@ -60,8 +60,8 @@ export default function DeveloperDocsPage() {
           <article className={styles.card}>
             <h3>Realtime events</h3>
             <p>
-              Room events, track state, and participant changes stream through LiveKit.
-              Client UI reads state from the LiveKit SDK.
+              Room events, track state, and participant changes stream through Orbit.
+              Client UI reads state from the Orbit SDK.
             </p>
           </article>
         </div>
@@ -105,7 +105,7 @@ export default function DeveloperDocsPage() {
               <span className={styles.method}>POST</span>
               <span className={styles.path}>/api/connection-details</span>
             </div>
-            <p>Create a LiveKit token and return room connection details.</p>
+            <p>Create an Orbit token and return room connection details.</p>
           </article>
           <article className={styles.endpointCard}>
             <div className={styles.endpointHeader}>
@@ -176,7 +176,7 @@ export default function DeveloperDocsPage() {
             <code>
 {`LIVEKIT_API_KEY=...
 LIVEKIT_API_SECRET=...
-LIVEKIT_URL=wss://your-project.livekit.cloud
+LIVEKIT_URL=wss://your-project.orbit.cloud
 
 OLLAMA_API_KEY=...
 OLLAMA_BASE_URL=https://ollama.com
@@ -304,8 +304,8 @@ eventSource.onerror = () => {
 
       <footer className={styles.footer}>
         <span>Success Class Developer API</span>
-        <a href="https://livekit.io" target="_blank" rel="noopener noreferrer">
-          Powered by LiveKit
+        <a href="https://eburon.ai" target="_blank" rel="noopener noreferrer">
+          Powered by Orbit Conference
         </a>
       </footer>
     </main>

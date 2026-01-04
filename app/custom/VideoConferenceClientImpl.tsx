@@ -18,7 +18,7 @@ import { useSetupE2EE } from '@/lib/useSetupE2EE';
 import { useLowCPUOptimizer } from '@/lib/usePerfomanceOptimiser';
 
 export function VideoConferenceClientImpl(props: {
-  liveKitUrl: string;
+  orbitUrl: string;
   token: string;
   codec: VideoCodec | undefined;
   singlePeerConnection: boolean | undefined;
@@ -70,14 +70,14 @@ export function VideoConferenceClientImpl(props: {
 
   useEffect(() => {
     if (e2eeSetupComplete) {
-      room.connect(props.liveKitUrl, props.token, connectOptions).catch((error) => {
+      room.connect(props.orbitUrl, props.token, connectOptions).catch((error) => {
         console.error(error);
       });
       room.localParticipant.enableCameraAndMicrophone().catch((error) => {
         console.error(error);
       });
     }
-  }, [room, props.liveKitUrl, props.token, connectOptions, e2eeSetupComplete]);
+  }, [room, props.orbitUrl, props.token, connectOptions, e2eeSetupComplete]);
 
   useLowCPUOptimizer(room);
 

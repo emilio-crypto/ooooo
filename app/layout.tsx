@@ -10,23 +10,23 @@ export const metadata: Metadata = {
     template: '%s',
   },
   description:
-    'Success Class is a video conferencing platform designed for education, powered by LiveKit.',
+    'Success Class is a video conferencing platform designed for education, powered by Orbit Conference.',
   twitter: {
-    creator: '@livekitted',
-    site: '@livekitted',
+    creator: '@eburon_ai',
+    site: '@eburon_ai',
     card: 'summary_large_image',
   },
   openGraph: {
-    url: 'https://meet.livekit.io',
+    url: 'https://orbit.eburon.ai',
     images: [
       {
-        url: 'https://meet.livekit.io/images/livekit-meet-open-graph.png',
+        url: 'https://orbit.eburon.ai/images/orbit-open-graph.png',
         width: 2000,
         height: 1000,
         type: 'image/png',
       },
     ],
-    siteName: 'Success Class',
+    siteName: 'Orbit Conference (Success Class)',
   },
   icons: {
     icon: {
@@ -36,10 +36,10 @@ export const metadata: Metadata = {
     apple: [
       {
         rel: 'apple-touch-icon',
-        url: '/images/livekit-apple-touch.png',
+        url: '/images/orbit-apple-touch.png',
         sizes: '180x180',
       },
-      { rel: 'mask-icon', url: '/images/livekit-safari-pinned-tab.svg', color: '#070707' },
+      { rel: 'mask-icon', url: '/images/orbit-safari-pinned-tab.svg', color: '#070707' },
     ],
   },
 };

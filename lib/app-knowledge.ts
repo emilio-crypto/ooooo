@@ -1,12 +1,12 @@
 export const APP_KNOWLEDGE = `
-App name: Success Class (LiveKit Meet).
-Purpose: Video conferencing for education with LiveKit.
-Stack: Next.js App Router, React, LiveKit Components, LiveKit Server SDK.
+App name: Success Class (Orbit Conference).
+Purpose: Video conferencing for education with Orbit.
+Stack: Next.js App Router, React, Orbit Components, Orbit Server SDK.
 
 Core routes:
 - /: landing page with Demo and Custom connection tabs.
 - /rooms/[roomName]: main meeting room experience.
-- /custom: connect to a custom LiveKit server with a token.
+- /custom: connect to a custom Orbit server with a token.
 - /docs: developer API documentation.
 
 Primary UI:
@@ -18,11 +18,11 @@ Features:
 - End-to-end encryption toggle on join.
 - Screen sharing.
 - Chat panel for in-room messages.
-- Participants are managed by LiveKit; room state is stored in session storage to restore on refresh.
+- Participants are managed by Orbit; room state is stored in session storage to restore on refresh.
 - Optional recording endpoints if S3 settings are provided.
 
 Server API routes:
-- GET /api/connection-details: creates a LiveKit participant token.
+- GET /api/connection-details: creates an Orbit participant token.
 - POST /api/room/mute: host mute controls for remote tracks.
 - POST /api/room/mute-all: mute all participants (host control).
 - POST /api/room/remove: remove a participant.
