@@ -12,8 +12,8 @@ export const metadata: Metadata = {
   description:
     'Success Class is a video conferencing platform designed for education, powered by Orbit Conference.',
   twitter: {
-    creator: '@eburon_ai',
-    site: '@eburon_ai',
+    creator: '@livekitted',
+    site: '@livekitted',
     card: 'summary_large_image',
   },
   openGraph: {
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
         type: 'image/png',
       },
     ],
-    siteName: 'Orbit Conference (Success Class)',
+    siteName: 'Success Class',
   },
   icons: {
     icon: {
@@ -36,10 +36,10 @@ export const metadata: Metadata = {
     apple: [
       {
         rel: 'apple-touch-icon',
-        url: '/images/orbit-apple-touch.png',
+        url: '/images/livekit-apple-touch.png',
         sizes: '180x180',
       },
-      { rel: 'mask-icon', url: '/images/orbit-safari-pinned-tab.svg', color: '#070707' },
+      { rel: 'mask-icon', url: '/images/livekit-safari-pinned-tab.svg', color: '#070707' },
     ],
   },
 };
